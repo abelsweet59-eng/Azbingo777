@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="am">
 <head>
@@ -47,6 +46,7 @@
         .items-baseline { align-items: baseline; }
         .justify-center { justify-content: center; }
         .justify-between { justify-content: space-between; }
+        .gap-1 { gap: 4px; }
         .gap-2 { gap: 8px; }
         .gap-2\.5 { gap: 10px; }
         .space-y-1 > * + * { margin-top: 4px; }
@@ -57,8 +57,10 @@
         .grid { display: grid; }
         .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .shrink-0 { flex-shrink: 0; }
+        .min-w-0 { min-width: 0; }
         .min-h-0 { min-height: 0; }
         .min-h-\[28px\] { min-height: 28px; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .overflow-hidden { overflow: hidden; }
         .overflow-y-auto { overflow-y: auto; }
         .pointer-events-none { pointer-events: none; }
@@ -94,6 +96,7 @@
         .py-0\.5 { padding-top: 2px; padding-bottom: 2px; }
         .py-1 { padding-top: 4px; padding-bottom: 4px; }
         .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+        .py-2 { padding-top: 8px; padding-bottom: 8px; }
         .py-2\.5 { padding-top: 10px; padding-bottom: 10px; }
         .pt-0\.5 { padding-top: 2px; }
         .pt-2 { padding-top: 8px; }
@@ -101,6 +104,7 @@
         .pb-1 { padding-bottom: 4px; }
         .pb-2 { padding-bottom: 8px; }
         .pr-1 { padding-right: 4px; }
+        .p-2 { padding: 8px; }
         .p-2\.5 { padding: 10px; }
         .p-4 { padding: 16px; }
         .rounded { border-radius: 4px; }
@@ -115,11 +119,13 @@
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .leading-none { line-height: 1; }
+        .leading-tight { line-height: 1.25; }
         .leading-relaxed { line-height: 1.6; }
         .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
         .font-serif { font-family: Georgia, Cambria, "Times New Roman", Times, serif; }
         .font-bold { font-weight: 700; }
         .font-black { font-weight: 900; }
+        .text-\[8px\] { font-size: 8px; }
         .text-\[9px\] { font-size: 9px; }
         .text-\[11px\] { font-size: 11px; }
         .text-xs { font-size: 12px; }
@@ -141,6 +147,7 @@
         .text-amber-200 { color: #fde68a; }
         .text-amber-200\/85 { color: rgba(253, 230, 138, 0.88); }
         .text-amber-300 { color: #fcd34d; }
+        .text-amber-400 { color: #fbbf24; }
         .text-yellow-100 { color: #fef9c3; }
         .text-emerald-300 { color: #6ee7b7; }
         .text-slate-950 { color: #090d16; }
@@ -160,6 +167,7 @@
         .border-amber-400\/25 { border-color: rgba(251, 191, 36, 0.28); }
         .border-amber-400\/30 { border-color: rgba(251, 191, 36, 0.34); }
         .shadow { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55); }
+        .shadow-md { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65); }
         .shadow-lg { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72); }
         .shadow-2xl { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95); }
         .transition { transition: all 0.15s ease; }
@@ -176,6 +184,16 @@
 
         .btn-gold-grad {
             background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #ea580c 100%);
+        }
+        .az-hub-pill-btn {
+            background: linear-gradient(90deg, #f59e0b 0%, #facc15 50%, #f59e0b 100%);
+            color: #090d16;
+            border: 1px solid rgba(254, 240, 138, 0.9);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+        }
+        .az-balance-pill {
+            background: rgba(10, 6, 3, 0.85);
+            border: 1px solid rgba(251, 191, 36, 0.45);
         }
         .modal-card-bg {
             background: linear-gradient(180deg, #321306 0%, #160702 100%);
@@ -221,16 +239,16 @@
         }
 
         .year-2026-label {
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 800;
-            letter-spacing: 0.24em;
+            letter-spacing: 0.22em;
             color: #fef08a;
             text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
         }
 
         .metallic-hit-slot-title {
             font-weight: 900;
-            font-size: 28px;
+            font-size: 22px;
             line-height: 1.04;
             letter-spacing: 0.03em;
             background: linear-gradient(
@@ -511,30 +529,38 @@
     <!-- 3D MOBILE SLOT CABINET -->
     <div id="slotAppShell" class="flex flex-col justify-between overflow-hidden shadow-2xl">
 
-        <!-- TOP BAR: Info ('i') | '2026' + 'AZ HIT SLOT' | 'Hub' Button -->
+        <!-- TOP BAR: AZ Ludo Style '← Hub' | '2026 HIT SLOT' + Info ('i') | Balance Pill -->
         <header class="px-3.5 pt-3 pb-1 flex items-center justify-between gap-2 z-10">
             <button
                 type="button"
-                onclick="openPaytableModal()"
-                aria-label="Paytable and Rules"
-                class="w-9 h-9 rounded-full border-2 border-white/85 bg-black/55 hover:bg-black/80 text-white font-serif font-bold text-base flex items-center justify-center shadow-lg cursor-pointer active:scale-95 transition shrink-0"
+                id="slotBackHubBtn"
+                onclick="exitToHub()"
+                title="Back to AZ Hub"
+                class="shrink-0 px-3 py-2 rounded-xl az-hub-pill-btn font-black text-xs active:scale-95 transition flex items-center gap-1 cursor-pointer"
             >
-                i
+                <span>←</span>
+                <span>Hub</span>
             </button>
 
-            <div class="text-center leading-none">
-                <div class="year-2026-label">2026</div>
-                <div class="metallic-hit-slot-title">HIT SLOT</div>
+            <div class="min-w-0 flex-1 flex items-center justify-center gap-1.5">
+                <div class="text-center leading-none truncate">
+                    <div class="year-2026-label">2026</div>
+                    <div class="metallic-hit-slot-title truncate">HIT SLOT</div>
+                </div>
+                <button
+                    type="button"
+                    onclick="openPaytableModal()"
+                    aria-label="Paytable and Rules"
+                    class="w-7 h-7 rounded-full border border-white/80 bg-black/55 hover:bg-black/80 text-white font-serif font-bold text-xs flex items-center justify-center shadow cursor-pointer active:scale-95 transition shrink-0"
+                >
+                    i
+                </button>
             </div>
 
-            <button
-                type="button"
-                onclick="exitToHub()"
-                title="Back to AZ Bingo Hub"
-                class="px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/80 text-amber-200 text-[11px] font-black tracking-wide shadow cursor-pointer active:scale-95 transition shrink-0"
-            >
-                Hub
-            </button>
+            <div class="shrink-0 az-balance-pill rounded-xl px-2.5 py-1.5 text-right">
+                <div class="text-[8px] font-bold text-white/65 leading-none">ሂሳብ</div>
+                <div id="headerBalanceValue" class="text-xs font-black text-amber-400 font-mono leading-tight">0.00 ብር</div>
+            </div>
         </header>
 
         <!-- WIN / STATUS BANNER -->
@@ -735,6 +761,7 @@
         const BET_AMOUNTS = [1, 2, 5, 10, 20, 50];
         let betTierIndex = 0;
         let currentBalance = 0.00;
+        let hubContext = { userId: '', name: '', username: '' };
         let spinningInProgress = false;
         let autoSpinEnabled = false;
         let turboEnabled = false;
@@ -977,14 +1004,41 @@
         }
 
         /* =====================================================================
-           BALANCE, BET & HUD MANAGEMENT
+           BALANCE, BET & HUB NAVIGATION MANAGEMENT
            ===================================================================== */
+        function initHubContextAndBalance() {
+            const params = new URLSearchParams(window.location.search);
+            hubContext.userId = (params.get('userId') || '').trim();
+            hubContext.name = (params.get('name') || '').trim();
+            hubContext.username = (params.get('username') || '').trim();
+
+            const paramBalance = parseFloat(params.get('balance'));
+            if (!Number.isNaN(paramBalance)) {
+                currentBalance = Math.max(0, paramBalance);
+            } else if (hubContext.userId) {
+                const saved = parseFloat(localStorage.getItem(`az_bingo_wallet_v17_${hubContext.userId}`));
+                if (!Number.isNaN(saved)) currentBalance = Math.max(0, saved);
+            }
+            persistBalanceToStorage();
+        }
+
+        function persistBalanceToStorage() {
+            const formatted = Number(Math.max(0, parseFloat(currentBalance) || 0).toFixed(2));
+            if (hubContext.userId) {
+                try {
+                    localStorage.setItem(`az_bingo_wallet_v17_${hubContext.userId}`, formatted.toFixed(2));
+                } catch (_) {}
+            }
+        }
+
         function getBetValue() {
             return BET_AMOUNTS[betTierIndex] || 1;
         }
 
         function updateFooterTelemetry() {
             currentBalance = Number(Math.max(0, parseFloat(currentBalance) || 0).toFixed(2));
+            persistBalanceToStorage();
+            document.getElementById('headerBalanceValue').textContent = `${currentBalance.toFixed(2)} ብር`;
             document.getElementById('footerBetValue').textContent = `Br${getBetValue().toFixed(2)}`;
             document.getElementById('footerBalanceValue').textContent = `Br${currentBalance.toFixed(2)}`;
         }
@@ -1003,11 +1057,18 @@
 
         function exitToHub() {
             autoSpinEnabled = false;
+            spinningInProgress = false;
             syncControlButtons();
-            openDialog(
-                'AZ BINGO HUB',
-                `<p>Return to the main AZ Bingo lobby? Your current demo balance is <b>Br${currentBalance.toFixed(2)}</b>.</p>`
-            );
+            persistBalanceToStorage();
+
+            const hubParams = new URLSearchParams({
+                userId: hubContext.userId,
+                name: hubContext.name,
+                username: hubContext.username,
+                balance: Number(currentBalance || 0).toFixed(2)
+            });
+
+            window.location.replace(`/?${hubParams.toString()}`);
         }
 
         /* =====================================================================
@@ -1371,6 +1432,7 @@
            BOOT & INITIAL RENDER
            ===================================================================== */
         window.addEventListener('DOMContentLoaded', () => {
+            initHubContextAndBalance();
             updateFooterTelemetry();
             renderReelsFinal();
         });
