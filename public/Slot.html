@@ -1,1 +1,1379 @@
 
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 HIT SLOT • AZ Bingo Edition</title>
+    <style>
+        /* =====================================================================
+           BASE RESET & MOBILE CABINET LAYOUT
+           ===================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            background:
+                radial-gradient(circle at 50% 28%, #9a3412 0%, #451a03 48%, #160702 80%, #070201 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        @media (min-width: 640px) {
+            body {
+                padding: 12px;
+            }
+        }
+
+        /* Layout & Utility Classes */
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .flex-1 { flex: 1 1 0%; }
+        .items-center { align-items: center; }
+        .items-baseline { align-items: baseline; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 8px; }
+        .gap-2\.5 { gap: 10px; }
+        .space-y-1 > * + * { margin-top: 4px; }
+        .space-y-1\.5 > * + * { margin-top: 6px; }
+        .space-y-2 > * + * { margin-top: 8px; }
+        .space-y-2\.5 > * + * { margin-top: 10px; }
+        .space-y-3 > * + * { margin-top: 12px; }
+        .grid { display: grid; }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .shrink-0 { flex-shrink: 0; }
+        .min-h-0 { min-height: 0; }
+        .min-h-\[28px\] { min-height: 28px; }
+        .overflow-hidden { overflow: hidden; }
+        .overflow-y-auto { overflow-y: auto; }
+        .pointer-events-none { pointer-events: none; }
+        .cursor-pointer { cursor: pointer; }
+        .block { display: block; }
+        .hidden { display: none !important; }
+        .fixed { position: fixed; }
+        .relative { position: relative; }
+        .absolute { position: absolute; }
+        .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+        .z-10 { z-index: 10; }
+        .z-20 { z-index: 20; }
+        .z-50 { z-index: 50; }
+        .w-full { width: 100%; }
+        .h-full { height: 100%; }
+        .w-4 { width: 16px; }
+        .h-0\.5 { height: 2px; }
+        .w-5 { width: 20px; }
+        .h-5 { height: 20px; }
+        .w-9 { width: 36px; }
+        .h-9 { height: 36px; }
+        .w-10 { width: 40px; }
+        .h-10 { height: 40px; }
+        .w-11 { width: 44px; }
+        .h-11 { height: 44px; }
+        .max-w-sm { max-width: 384px; }
+        .max-h-\[84vh\] { max-height: 84vh; }
+        .px-1 { padding-left: 4px; padding-right: 4px; }
+        .px-2\.5 { padding-left: 10px; padding-right: 10px; }
+        .px-3 { padding-left: 12px; padding-right: 12px; }
+        .px-3\.5 { padding-left: 14px; padding-right: 14px; }
+        .px-4 { padding-left: 16px; padding-right: 16px; }
+        .py-0\.5 { padding-top: 2px; padding-bottom: 2px; }
+        .py-1 { padding-top: 4px; padding-bottom: 4px; }
+        .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+        .py-2\.5 { padding-top: 10px; padding-bottom: 10px; }
+        .pt-0\.5 { padding-top: 2px; }
+        .pt-2 { padding-top: 8px; }
+        .pt-3 { padding-top: 12px; }
+        .pb-1 { padding-bottom: 4px; }
+        .pb-2 { padding-bottom: 8px; }
+        .pr-1 { padding-right: 4px; }
+        .p-2\.5 { padding: 10px; }
+        .p-4 { padding: 16px; }
+        .rounded { border-radius: 4px; }
+        .rounded-xl { border-radius: 12px; }
+        .rounded-2xl { border-radius: 16px; }
+        .rounded-full { border-radius: 9999px; }
+        .border { border: 1px solid rgba(255, 255, 255, 0.2); }
+        .border-2 { border-width: 2px; border-style: solid; }
+        .border-t { border-top: 1px solid rgba(255, 255, 255, 0.2); }
+        .border-b { border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
+        .text-left { text-align: left; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .leading-none { line-height: 1; }
+        .leading-relaxed { line-height: 1.6; }
+        .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        .font-serif { font-family: Georgia, Cambria, "Times New Roman", Times, serif; }
+        .font-bold { font-weight: 700; }
+        .font-black { font-weight: 900; }
+        .text-\[9px\] { font-size: 9px; }
+        .text-\[11px\] { font-size: 11px; }
+        .text-xs { font-size: 12px; }
+        .text-sm { font-size: 14px; }
+        .text-base { font-size: 16px; }
+        .text-3xl { font-size: 30px; }
+        .tracking-wide { letter-spacing: 0.025em; }
+        .tracking-wider { letter-spacing: 0.05em; }
+        .tracking-\[0\.14em\] { letter-spacing: 0.14em; }
+        .uppercase { text-transform: uppercase; }
+        .text-white { color: #ffffff; }
+        .text-white\/65 { color: rgba(255, 255, 255, 0.68); }
+        .text-white\/70 { color: rgba(255, 255, 255, 0.72); }
+        .text-white\/75 { color: rgba(255, 255, 255, 0.78); }
+        .text-white\/95 { color: rgba(255, 255, 255, 0.96); }
+        .text-amber-100 { color: #fef3c7; }
+        .text-amber-100\/85 { color: rgba(254, 243, 199, 0.88); }
+        .text-amber-100\/95 { color: rgba(254, 243, 199, 0.96); }
+        .text-amber-200 { color: #fde68a; }
+        .text-amber-200\/85 { color: rgba(253, 230, 138, 0.88); }
+        .text-amber-300 { color: #fcd34d; }
+        .text-yellow-100 { color: #fef9c3; }
+        .text-emerald-300 { color: #6ee7b7; }
+        .text-slate-950 { color: #090d16; }
+        .bg-white { background-color: #ffffff; }
+        .bg-white\/10 { background-color: rgba(255, 255, 255, 0.1); }
+        .bg-black\/45 { background-color: rgba(0, 0, 0, 0.48); }
+        .bg-black\/55 { background-color: rgba(0, 0, 0, 0.58); }
+        .bg-black\/85 { background-color: rgba(0, 0, 0, 0.86); }
+        .bg-black\/95 { background-color: rgba(4, 2, 1, 0.98); }
+        .bg-amber-500\/20 { background-color: rgba(245, 158, 11, 0.22); }
+        .border-white\/15 { border-color: rgba(255, 255, 255, 0.16); }
+        .border-white\/20 { border-color: rgba(255, 255, 255, 0.22); }
+        .border-white\/85 { border-color: rgba(255, 255, 255, 0.88); }
+        .border-amber-300\/80 { border-color: rgba(252, 211, 77, 0.85); }
+        .border-amber-400 { border-color: #fbbf24; }
+        .border-amber-400\/20 { border-color: rgba(251, 191, 36, 0.24); }
+        .border-amber-400\/25 { border-color: rgba(251, 191, 36, 0.28); }
+        .border-amber-400\/30 { border-color: rgba(251, 191, 36, 0.34); }
+        .shadow { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55); }
+        .shadow-lg { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72); }
+        .shadow-2xl { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95); }
+        .transition { transition: all 0.15s ease; }
+        .transition-transform { transition: transform 0.3s ease; }
+        .duration-300 { transition-duration: 0.3s; }
+        .rotate-180 { transform: rotate(180deg); }
+        .active\:scale-90:active { transform: scale(0.9); }
+        .active\:scale-95:active { transform: scale(0.95); }
+        .hover\:bg-black\/80:hover { background-color: rgba(0, 0, 0, 0.82); }
+        .hover\:bg-white\/15:hover { background-color: rgba(255, 255, 255, 0.16); }
+        .hover\:bg-white\/20:hover { background-color: rgba(255, 255, 255, 0.22); }
+        .hover\:bg-amber-500\/35:hover { background-color: rgba(245, 158, 11, 0.36); }
+        .hover\:text-amber-300:hover { color: #fcd34d; }
+
+        .btn-gold-grad {
+            background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #ea580c 100%);
+        }
+        .modal-card-bg {
+            background: linear-gradient(180deg, #321306 0%, #160702 100%);
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.4); border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(250, 204, 21, 0.88); border-radius: 4px; }
+
+        /* =====================================================================
+           CABINET & METALLIC GOLD TITLE
+           ===================================================================== */
+        #slotAppShell {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            border-color: rgba(251, 191, 36, 0.45);
+            background:
+                radial-gradient(ellipse at 50% 34%, rgba(234, 88, 12, 0.62) 0%, rgba(154, 52, 18, 0.42) 38%, rgba(45, 12, 3, 0.92) 72%, rgba(9, 3, 1, 0.99) 100%),
+                linear-gradient(180deg, #6c1e06 0%, #2a0a02 55%, #080200 100%);
+            position: relative;
+        }
+
+        @media (min-width: 640px) {
+            #slotAppShell {
+                height: 850px;
+                max-height: 96vh;
+                border-radius: 28px;
+            }
+        }
+
+        #slotAppShell::before {
+            content: "";
+            position: absolute;
+            top: 21%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 102%;
+            height: 44%;
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, rgba(234, 88, 12, 0.18) 52%, transparent 78%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .year-2026-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.24em;
+            color: #fef08a;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+        }
+
+        .metallic-hit-slot-title {
+            font-weight: 900;
+            font-size: 28px;
+            line-height: 1.04;
+            letter-spacing: 0.03em;
+            background: linear-gradient(
+                180deg,
+                #ffffff 0%,
+                #fef08a 20%,
+                #facc15 48%,
+                #d97706 78%,
+                #fef08a 100%
+            );
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter:
+                drop-shadow(0 2px 0 #78350f)
+                drop-shadow(0 4px 3px rgba(0, 0, 0, 0.95))
+                drop-shadow(0 0 16px rgba(250, 204, 21, 0.65));
+        }
+
+        /* =====================================================================
+           THREE GOLDEN-BEVELED 3D REEL COLUMNS (3x3 WINDOW)
+           ===================================================================== */
+        .reels-grid-3d {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 386px;
+            aspect-ratio: 1.05 / 1;
+            padding: 4px;
+            position: relative;
+        }
+
+        .golden-reel-bezel {
+            position: relative;
+            border-radius: 16px;
+            background: linear-gradient(
+                160deg,
+                #fef9c3 0%,
+                #facc15 24%,
+                #ca8a04 52%,
+                #78350f 68%,
+                #eab308 86%,
+                #fef08a 100%
+            );
+            padding: 4px;
+            box-shadow:
+                0 0 22px rgba(250, 204, 21, 0.68),
+                0 12px 24px rgba(0, 0, 0, 0.9),
+                inset 0 1px 2px rgba(255, 255, 255, 0.9);
+            overflow: hidden;
+        }
+
+        .reel-drum-window {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            background: linear-gradient(
+                180deg,
+                #fef08a 0%,
+                #fffbeb 22%,
+                #fefce8 50%,
+                #fde68a 80%,
+                #f59e0b 100%
+            );
+            box-shadow:
+                inset 0 14px 20px -6px rgba(120, 53, 15, 0.52),
+                inset 0 -14px 20px -6px rgba(120, 53, 15, 0.58),
+                inset 4px 0 7px rgba(255, 255, 255, 0.82),
+                inset -4px 0 7px rgba(120, 53, 15, 0.36);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .reel-strip-track {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            will-change: transform, filter;
+        }
+
+        .reel-symbol-cell {
+            width: 100%;
+            height: 33.3333%;
+            flex: 0 0 33.3333%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 8px;
+            overflow: hidden;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .reel-glass-sheen {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                120deg,
+                rgba(255, 255, 255, 0.42) 0%,
+                rgba(255, 255, 255, 0.08) 34%,
+                transparent 60%,
+                rgba(255, 255, 255, 0.16) 100%
+            );
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        @keyframes spinVerticalLoop {
+            0%   { transform: translateY(0%); }
+            100% { transform: translateY(-50%); }
+        }
+        .reel-strip-track.spinning {
+            animation: spinVerticalLoop 0.14s linear infinite;
+            filter: blur(1.4px);
+        }
+
+        @keyframes reelSettleSnap {
+            0%   { transform: translateY(-15px) scaleY(1.03); }
+            50%  { transform: translateY(5px) scaleY(0.98); }
+            80%  { transform: translateY(-2px) scaleY(1.01); }
+            100% { transform: translateY(0px) scaleY(1); }
+        }
+        .reel-strip-track.settled {
+            animation: reelSettleSnap 0.24s cubic-bezier(0.2, 1.25, 0.35, 1) forwards;
+        }
+
+        @keyframes winCellPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: inset 0 0 14px rgba(234, 179, 8, 0.85);
+            }
+            50% {
+                transform: scale(1.07);
+                box-shadow: inset 0 0 24px rgba(254, 240, 138, 1);
+            }
+        }
+        .reel-symbol-cell.win-cell {
+            background: radial-gradient(circle, rgba(250, 204, 21, 0.65) 0%, rgba(245, 158, 11, 0.14) 75%, transparent 100%);
+            animation: winCellPulse 0.65s ease-in-out infinite;
+            z-index: 5;
+        }
+
+        /* =====================================================================
+           HIGH-CONTRAST VIVID BLINK ON STAR & RED 777 (NO FLAME GRAPHICS)
+           ===================================================================== */
+        @keyframes vividSymbolBlink {
+            0%, 100% {
+                transform: scale(1);
+                filter:
+                    drop-shadow(0 4px 5px rgba(69, 26, 3, 0.48))
+                    drop-shadow(0 0 7px rgba(250, 204, 21, 0.82))
+                    brightness(1);
+            }
+            50% {
+                transform: scale(1.07);
+                filter:
+                    drop-shadow(0 5px 8px rgba(69, 26, 3, 0.58))
+                    drop-shadow(0 0 15px rgba(255, 255, 255, 0.96))
+                    drop-shadow(0 0 22px rgba(250, 204, 21, 1))
+                    brightness(1.22);
+            }
+        }
+
+        .symbol-vivid-blink {
+            animation: vividSymbolBlink 0.72s infinite ease-in-out;
+        }
+
+        .symbol-rich-pop {
+            filter:
+                drop-shadow(0 4px 5px rgba(69, 26, 3, 0.45))
+                saturate(1.24)
+                contrast(1.1);
+        }
+
+        /* =====================================================================
+           CONTROLS & CLEAN UNBOXED - / + BUTTONS
+           ===================================================================== */
+        .round-control-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.78);
+            background: radial-gradient(circle at 32% 25%, rgba(255, 255, 255, 0.16), rgba(14, 9, 7, 0.88));
+            color: rgba(255, 255, 255, 0.92);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.75);
+            transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+        }
+        .round-control-btn:active {
+            transform: scale(0.92);
+        }
+        .round-control-btn.turbo-on {
+            border-color: #fde047;
+            color: #fde047;
+            background: radial-gradient(circle at 32% 25%, rgba(250, 204, 21, 0.34), rgba(120, 53, 15, 0.9));
+        }
+        .round-control-btn.auto-on {
+            border-color: #4ade80;
+            color: #86efac;
+            background: radial-gradient(circle at 32% 25%, rgba(74, 222, 128, 0.28), rgba(6, 78, 59, 0.9));
+        }
+
+        .clean-stepper-btn {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: rgba(255, 255, 255, 0.94);
+            font-size: 30px;
+            font-weight: 300;
+            line-height: 1;
+            padding: 4px 10px;
+            cursor: pointer;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+            transition: transform 0.12s ease, color 0.12s ease;
+        }
+        .clean-stepper-btn:hover {
+            color: #fde047;
+        }
+        .clean-stepper-btn:active {
+            transform: scale(0.88);
+        }
+
+        .center-spin-btn {
+            width: 86px;
+            height: 86px;
+            border-radius: 9999px;
+            border: 3px solid rgba(254, 240, 138, 0.92);
+            background:
+                radial-gradient(circle at 36% 28%, rgba(255, 255, 255, 0.18), rgba(24, 12, 6, 0.94) 68%, rgba(8, 4, 2, 0.98) 100%);
+            box-shadow:
+                0 0 26px rgba(250, 204, 21, 0.42),
+                0 10px 24px rgba(0, 0, 0, 0.88),
+                inset 0 0 14px rgba(254, 240, 138, 0.24);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .center-spin-btn:hover {
+            box-shadow:
+                0 0 34px rgba(250, 204, 21, 0.72),
+                0 12px 26px rgba(0, 0, 0, 0.9),
+                inset 0 0 18px rgba(254, 240, 138, 0.4);
+        }
+        .center-spin-btn:active {
+            transform: scale(0.93);
+        }
+
+        .secondary-round-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 9999px;
+            border: 2px solid rgba(255, 255, 255, 0.82);
+            background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.14), rgba(12, 8, 6, 0.9));
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.72);
+            transition: transform 0.14s ease, background-color 0.14s ease;
+        }
+        .secondary-round-btn:active {
+            transform: scale(0.92);
+        }
+
+        .win-banner-pill {
+            background: linear-gradient(90deg, rgba(120, 53, 15, 0.96), rgba(217, 119, 6, 0.98), rgba(120, 53, 15, 0.96));
+            border: 1.5px solid #fde047;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D MOBILE SLOT CABINET -->
+    <div id="slotAppShell" class="flex flex-col justify-between overflow-hidden shadow-2xl">
+
+        <!-- TOP BAR: Info ('i') | '2026' + 'AZ HIT SLOT' | 'Hub' Button -->
+        <header class="px-3.5 pt-3 pb-1 flex items-center justify-between gap-2 z-10">
+            <button
+                type="button"
+                onclick="openPaytableModal()"
+                aria-label="Paytable and Rules"
+                class="w-9 h-9 rounded-full border-2 border-white/85 bg-black/55 hover:bg-black/80 text-white font-serif font-bold text-base flex items-center justify-center shadow-lg cursor-pointer active:scale-95 transition shrink-0"
+            >
+                i
+            </button>
+
+            <div class="text-center leading-none">
+                <div class="year-2026-label">2026</div>
+                <div class="metallic-hit-slot-title">HIT SLOT</div>
+            </div>
+
+            <button
+                type="button"
+                onclick="exitToHub()"
+                title="Back to AZ Bingo Hub"
+                class="px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/80 text-amber-200 text-[11px] font-black tracking-wide shadow cursor-pointer active:scale-95 transition shrink-0"
+            >
+                Hub
+            </button>
+        </header>
+
+        <!-- WIN / STATUS BANNER -->
+        <div class="px-4 py-0.5 min-h-[28px] flex items-center justify-center z-10">
+            <div id="winBannerBox" class="hidden win-banner-pill px-3.5 py-0.5 rounded-full text-xs font-black text-yellow-100 tracking-wide">
+                🎉 WIN +Br0.00!
+            </div>
+            <span id="statusBannerText" class="text-[11px] font-bold text-amber-200/85 tracking-wider uppercase">
+                5 FIXED LINES
+            </span>
+        </div>
+
+        <!-- THREE 3D GOLDEN REEL COLUMNS (3x3 WINDOW) -->
+        <main class="px-4 flex-1 flex items-center justify-center min-h-0 z-10">
+            <div class="reels-grid-3d">
+                <div class="golden-reel-bezel">
+                    <div class="reel-drum-window">
+                        <div id="reelStrip-0" class="reel-strip-track"></div>
+                        <div class="reel-glass-sheen"></div>
+                    </div>
+                </div>
+                <div class="golden-reel-bezel">
+                    <div class="reel-drum-window">
+                        <div id="reelStrip-1" class="reel-strip-track"></div>
+                        <div class="reel-glass-sheen"></div>
+                    </div>
+                </div>
+                <div class="golden-reel-bezel">
+                    <div class="reel-drum-window">
+                        <div id="reelStrip-2" class="reel-strip-track"></div>
+                        <div class="reel-glass-sheen"></div>
+                    </div>
+                </div>
+
+                <!-- Dynamic SVG Overlay for Active Winning Paylines -->
+                <svg id="paylineOverlaySvg" viewBox="0 0 300 300" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+            </div>
+        </main>
+
+        <!-- CONTROLS SECTION -->
+        <section class="px-4 pb-2 space-y-2 z-10">
+            <!-- Primary Row: Turbo | - | Central Circular Spin | + | Auto Spin -->
+            <div class="flex items-center justify-between gap-2 px-1">
+                <button
+                    type="button"
+                    id="turboBtn"
+                    onclick="toggleTurbo()"
+                    title="Turbo Spin"
+                    aria-label="Turbo Spin"
+                    class="round-control-btn cursor-pointer"
+                >
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
+                    </svg>
+                </button>
+
+                <button
+                    type="button"
+                    onclick="stepBet(-1)"
+                    aria-label="Decrease Bet"
+                    class="clean-stepper-btn"
+                >
+                    −
+                </button>
+
+                <button
+                    type="button"
+                    id="spinActionBtn"
+                    onclick="handleSpinClick()"
+                    aria-label="Spin Reels"
+                    class="center-spin-btn cursor-pointer"
+                >
+                    <svg id="spinArrowsIcon" class="w-11 h-11 text-white/95 transition-transform duration-300" viewBox="0 0 64 64" fill="none">
+                        <path d="M16 26A18 18 0 0 1 48 22" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+                        <path d="M44 16L50 23L42 26" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M48 38A18 18 0 0 1 16 42" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+                        <path d="M20 48L14 41L22 38" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M28 25L40 32L28 39V25Z" fill="currentColor" />
+                    </svg>
+                </button>
+
+                <button
+                    type="button"
+                    onclick="stepBet(1)"
+                    aria-label="Increase Bet"
+                    class="clean-stepper-btn"
+                >
+                    +
+                </button>
+
+                <button
+                    type="button"
+                    id="autoSpinBtn"
+                    onclick="toggleAutoSpin()"
+                    title="Auto Spin"
+                    aria-label="Auto Spin"
+                    class="round-control-btn cursor-pointer"
+                >
+                    <svg class="w-5 h-5" viewBox="0 0 48 48" fill="none">
+                        <path d="M12 20A13 13 0 0 1 35 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+                        <path d="M32 13L36 18L31 20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M36 28A13 13 0 0 1 13 31" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+                        <path d="M16 35L12 30L17 28" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M21 19L29 24L21 29V19Z" fill="currentColor" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- PLACE YOUR BET Caption -->
+            <div class="text-center">
+                <span id="betPromptCaption" class="text-[11px] font-black tracking-[0.14em] text-amber-100/95 uppercase">
+                    PLACE YOUR BET
+                </span>
+            </div>
+
+            <!-- Secondary Row: Menu ('≡') | Sound Toggle | Bet Chip ('$') -->
+            <div class="flex items-center justify-between px-1 pt-0.5">
+                <button
+                    type="button"
+                    onclick="openMenuModal()"
+                    aria-label="Open Menu"
+                    class="secondary-round-btn cursor-pointer"
+                >
+                    <span class="space-y-1 block">
+                        <span class="block w-4 h-0.5 bg-white rounded"></span>
+                        <span class="block w-4 h-0.5 bg-white rounded"></span>
+                        <span class="block w-4 h-0.5 bg-white rounded"></span>
+                    </span>
+                </button>
+
+                <div class="flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        id="soundToggleBtn"
+                        onclick="toggleSound()"
+                        aria-label="Toggle Sound"
+                        class="secondary-round-btn text-sm cursor-pointer"
+                    >
+                        🔊
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="openBetSettingsModal()"
+                        aria-label="Bet Settings"
+                        class="secondary-round-btn text-amber-300 font-black text-base cursor-pointer"
+                    >
+                        $
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- BOTTOM INFO BAR -->
+        <footer class="bg-black/95 border-t border-white/20 px-4 py-2.5 space-y-1.5 z-10">
+            <div class="flex items-baseline justify-between border-b border-white/15 pb-1">
+                <div>
+                    <div class="text-[9px] font-bold tracking-wider text-white/65 uppercase">BET</div>
+                    <div id="footerBetValue" class="text-sm font-black text-white font-mono">Br1.00</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[9px] font-bold tracking-wider text-white/65 uppercase">FIXED LINES</div>
+                    <div class="text-sm font-black text-white font-mono">5</div>
+                </div>
+            </div>
+
+            <div class="flex items-baseline justify-between">
+                <div>
+                    <div class="text-[9px] font-bold tracking-wider text-white/65 uppercase">BALANCE</div>
+                    <div id="footerBalanceValue" class="text-sm font-black text-white font-mono">Br0.00</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[9px] font-bold tracking-wider text-white/65 uppercase">CURRENCY</div>
+                    <div class="text-sm font-black text-white font-mono">ETB</div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- MODAL DIALOG -->
+        <div id="slotModalBackdrop" class="hidden fixed inset-0 bg-black/85 items-center justify-center p-4 z-50">
+            <div class="modal-card-bg border-2 border-amber-400 rounded-2xl max-w-sm w-full max-h-[84vh] flex flex-col p-4 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-amber-400/25 pb-2">
+                    <h2 id="slotModalHeading" class="text-sm font-black text-amber-300 tracking-wide">2026 HIT SLOT</h2>
+                    <button type="button" onclick="closeSlotModal()" class="text-xs font-black text-amber-200 bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg cursor-pointer">✕</button>
+                </div>
+                <div id="slotModalBody" class="text-xs text-amber-50/90 space-y-2.5 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+                <button type="button" onclick="closeSlotModal()" class="w-full py-2.5 rounded-xl btn-gold-grad text-slate-950 font-black text-xs shadow cursor-pointer">
+                    OK • ቀጥል
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           GAME STATE & REALISTIC 3D SYMBOL ARTWORK
+           ===================================================================== */
+        const BET_AMOUNTS = [1, 2, 5, 10, 20, 50];
+        let betTierIndex = 0;
+        let currentBalance = 0.00;
+        let spinningInProgress = false;
+        let autoSpinEnabled = false;
+        let turboEnabled = false;
+        let soundEnabled = true;
+        let webAudioCtx = null;
+
+        const SYMBOLS_3D = {
+            plum: {
+                id: 'plum',
+                label: 'Glossy Plum',
+                mult: 8,
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
+                    <defs>
+                        <radialGradient id="plumBody" cx="35%" cy="28%" r="72%">
+                            <stop offset="0%" stop-color="#f3e8ff"/>
+                            <stop offset="26%" stop-color="#a855f7"/>
+                            <stop offset="68%" stop-color="#6b21a8"/>
+                            <stop offset="100%" stop-color="#3b0764"/>
+                        </radialGradient>
+                        <linearGradient id="plumLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#4ade80"/>
+                            <stop offset="100%" stop-color="#15803d"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="49" cy="82" rx="22" ry="5" fill="rgba(120,53,15,0.22)"/>
+                    <path d="M62 31 C68 18, 78 14, 83 18" stroke="#3f6212" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                    <path d="M65 24 C73 16, 84 18, 83 27 C75 30, 68 28, 65 24Z" fill="url(#plumLeaf)" stroke="#14532d" stroke-width="1.8"/>
+                    <ellipse cx="47" cy="56" rx="28" ry="21" transform="rotate(-22 47 56)" fill="url(#plumBody)" stroke="#eab308" stroke-width="2.8"/>
+                    <path d="M35 67 C45 73, 59 69, 66 59" stroke="#fef08a" stroke-width="1.6" fill="none" opacity="0.65" stroke-linecap="round"/>
+                    <ellipse cx="38" cy="46" rx="10.5" ry="5" transform="rotate(-24 38 46)" fill="#ffffff" opacity="0.72"/>
+                </svg>`
+            },
+            orange: {
+                id: 'orange',
+                label: 'Juicy Orange',
+                mult: 8,
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
+                    <defs>
+                        <radialGradient id="orangeBody" cx="32%" cy="26%" r="74%">
+                            <stop offset="0%" stop-color="#fef9c3"/>
+                            <stop offset="26%" stop-color="#fb923c"/>
+                            <stop offset="66%" stop-color="#ea580c"/>
+                            <stop offset="100%" stop-color="#9a3412"/>
+                        </radialGradient>
+                        <linearGradient id="orangeLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#4ade80"/>
+                            <stop offset="100%" stop-color="#15803d"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="48" cy="82" rx="22" ry="5" fill="rgba(120,53,15,0.22)"/>
+                    <path d="M55 28 C63 15, 78 16, 81 26 C71 31, 61 31, 55 28Z" fill="url(#orangeLeaf)" stroke="#14532d" stroke-width="1.8" stroke-linejoin="round"/>
+                    <circle cx="48" cy="56" r="25.5" fill="url(#orangeBody)" stroke="#eab308" stroke-width="2.8"/>
+                    <circle cx="40" cy="53" r="1.3" fill="#7c2d12" opacity="0.5"/>
+                    <circle cx="54" cy="61" r="1.3" fill="#7c2d12" opacity="0.5"/>
+                    <circle cx="58" cy="49" r="1.3" fill="#7c2d12" opacity="0.5"/>
+                    <circle cx="44" cy="66" r="1.3" fill="#7c2d12" opacity="0.5"/>
+                    <ellipse cx="38" cy="44" rx="9.5" ry="5.5" transform="rotate(-26 38 44)" fill="#ffffff" opacity="0.7"/>
+                </svg>`
+            },
+            cherry: {
+                id: 'cherry',
+                label: 'Twin Cherries',
+                mult: 8,
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
+                    <defs>
+                        <radialGradient id="cherryBody" cx="32%" cy="26%" r="72%">
+                            <stop offset="0%" stop-color="#ffe4e6"/>
+                            <stop offset="22%" stop-color="#f43f5e"/>
+                            <stop offset="66%" stop-color="#dc2626"/>
+                            <stop offset="100%" stop-color="#7f1d1d"/>
+                        </radialGradient>
+                        <linearGradient id="cherryLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#4ade80"/>
+                            <stop offset="100%" stop-color="#15803d"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="50" cy="83" rx="26" ry="5" fill="rgba(120,53,15,0.22)"/>
+                    <path d="M32 52 C37 28, 51 19, 65 15 C59 31, 64 42, 67 52" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    <path d="M57 17 C68 10, 82 13, 83 22 C73 25, 63 23, 57 17Z" fill="url(#cherryLeaf)" stroke="#14532d" stroke-width="1.7"/>
+                    <circle cx="31" cy="61" r="15.5" fill="url(#cherryBody)" stroke="#eab308" stroke-width="2.5"/>
+                    <circle cx="66" cy="61" r="15.5" fill="url(#cherryBody)" stroke="#eab308" stroke-width="2.5"/>
+                    <ellipse cx="26" cy="55" rx="5" ry="2.8" transform="rotate(-28 26 55)" fill="#ffffff" opacity="0.88"/>
+                    <ellipse cx="61" cy="55" rx="5" ry="2.8" transform="rotate(-28 61 55)" fill="#ffffff" opacity="0.88"/>
+                </svg>`
+            },
+            watermelon: {
+                id: 'watermelon',
+                label: 'Watermelon Slice',
+                mult: 16,
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
+                    <defs>
+                        <linearGradient id="melonFlesh" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#ffe4e6"/>
+                            <stop offset="28%" stop-color="#f43f5e"/>
+                            <stop offset="100%" stop-color="#991b1b"/>
+                        </linearGradient>
+                        <linearGradient id="melonRind" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#15803d"/>
+                            <stop offset="50%" stop-color="#22c55e"/>
+                            <stop offset="100%" stop-color="#14532d"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="51" cy="80" rx="28" ry="5" fill="rgba(120,53,15,0.22)"/>
+                    <path d="M28 42 A29 29 0 0 0 82 42 Z" fill="url(#melonFlesh)" stroke="url(#melonRind)" stroke-width="6.5" stroke-linejoin="round"/>
+                    <path d="M16 53 A28 28 0 0 0 68 53 Z" fill="url(#melonFlesh)" stroke="url(#melonRind)" stroke-width="6.5" stroke-linejoin="round"/>
+                    <path d="M16 53 A28 28 0 0 0 68 53" fill="none" stroke="#fef9c3" stroke-width="2.4"/>
+                    <ellipse cx="32" cy="61" rx="2.2" ry="3.8" fill="#0f172a"/>
+                    <ellipse cx="42" cy="66" rx="2.2" ry="3.8" fill="#0f172a"/>
+                    <ellipse cx="52" cy="61" rx="2.2" ry="3.8" fill="#0f172a"/>
+                </svg>`
+            },
+            star: {
+                id: 'star',
+                label: 'Golden Star',
+                mult: 40,
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-vivid-blink">
+                    <defs>
+                        <linearGradient id="starFacetLight" x1="10%" y1="5%" x2="80%" y2="85%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="25%" stop-color="#fef08a"/>
+                            <stop offset="68%" stop-color="#facc15"/>
+                            <stop offset="100%" stop-color="#ca8a04"/>
+                        </linearGradient>
+                        <linearGradient id="starFacetDark" x1="20%" y1="10%" x2="90%" y2="95%">
+                            <stop offset="0%" stop-color="#f59e0b"/>
+                            <stop offset="65%" stop-color="#b45309"/>
+                            <stop offset="100%" stop-color="#78350f"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="50" cy="85" rx="22" ry="4.5" fill="rgba(120,53,15,0.24)"/>
+                    <polygon points="50,13 61.5,36.5 87,40 68,58 72.5,83.5 50,71 27.5,83.5 32,58 13,40 38.5,36.5"
+                             fill="url(#starFacetLight)" stroke="#78350f" stroke-width="2.8" stroke-linejoin="round"/>
+                    <polygon points="50,13 50,52.5 61.5,36.5" fill="#ffffff" opacity="0.82"/>
+                    <polygon points="50,52.5 72.5,83.5 50,71" fill="url(#starFacetDark)" opacity="0.48"/>
+                    <polygon points="50,52.5 27.5,83.5 32,58" fill="url(#starFacetDark)" opacity="0.34"/>
+                    <polygon points="50,17 58.5,38 81.5,41 65,56.5 68.8,79 50,68.8 31.2,79 35,56.5 18.5,41 41.5,38"
+                             fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round" opacity="0.95"/>
+                </svg>`
+            },
+            seven: {
+                id: 'seven',
+                label: 'Royal Red 777',
+                mult: 60,
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-vivid-blink">
+                    <defs>
+                        <linearGradient id="sevenRedFace" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fca5a5"/>
+                            <stop offset="22%" stop-color="#ef4444"/>
+                            <stop offset="72%" stop-color="#b91c1c"/>
+                            <stop offset="100%" stop-color="#7f1d1d"/>
+                        </linearGradient>
+                        <linearGradient id="sevenGoldRim" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="35%" stop-color="#fef08a"/>
+                            <stop offset="72%" stop-color="#facc15"/>
+                            <stop offset="100%" stop-color="#b45309"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="51" cy="85" rx="22" ry="4.5" fill="rgba(120,53,15,0.24)"/>
+                    <path d="M21 20 H80 L46 83 H27 L57 36 H21 Z"
+                          fill="url(#sevenRedFace)" stroke="url(#sevenGoldRim)" stroke-width="4.4" stroke-linejoin="round"/>
+                    <path d="M25 23 H74 L70 30 H25 Z" fill="#ffffff" opacity="0.65"/>
+                    <path d="M58 36 L33 79" stroke="#fecaca" stroke-width="2.2" opacity="0.55" stroke-linecap="round"/>
+                </svg>`
+            },
+            bell: {
+                id: 'bell',
+                label: 'Golden Bell',
+                mult: 20,
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
+                    <defs>
+                        <linearGradient id="bellMetal" x1="15%" y1="10%" x2="85%" y2="90%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="30%" stop-color="#fef08a"/>
+                            <stop offset="70%" stop-color="#eab308"/>
+                            <stop offset="100%" stop-color="#78350f"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="50" cy="83" rx="24" ry="5" fill="rgba(120,53,15,0.22)"/>
+                    <circle cx="50" cy="16" r="5" fill="#facc15" stroke="#78350f" stroke-width="2"/>
+                    <path d="M50 20 C34 20 27 32 27 51 L19 65 H81 L73 51 C73 32 66 20 50 20 Z"
+                          fill="url(#bellMetal)" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M35 28 C31 35, 30 44, 29 52" stroke="#ffffff" stroke-width="2.6" fill="none" opacity="0.78" stroke-linecap="round"/>
+                    <circle cx="50" cy="72" r="7" fill="#d97706" stroke="#78350f" stroke-width="2.2"/>
+                </svg>`
+            }
+        };
+
+        const SYMBOL_KEYS = ['plum', 'orange', 'cherry', 'watermelon', 'star', 'seven', 'bell'];
+
+        let reelsGrid = [
+            ['plum', 'cherry', 'star'],
+            ['orange', 'watermelon', 'plum'],
+            ['orange', 'orange', 'watermelon']
+        ];
+
+        /* =====================================================================
+           WEB AUDIO API SOUND EFFECTS
+           ===================================================================== */
+        function triggerTone(freqFrom, freqTo, duration = 0.07, wave = 'triangle', gainPeak = 0.08) {
+            if (!soundEnabled) return;
+            try {
+                if (!webAudioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    webAudioCtx = new Ctx();
+                }
+                if (webAudioCtx.state === 'suspended') {
+                    webAudioCtx.resume();
+                }
+                const now = webAudioCtx.currentTime;
+                const osc = webAudioCtx.createOscillator();
+                const gain = webAudioCtx.createGain();
+                osc.type = wave;
+                osc.frequency.setValueAtTime(freqFrom, now);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqTo), now + duration);
+                gain.gain.setValueAtTime(gainPeak, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.02);
+                osc.connect(gain);
+                gain.connect(webAudioCtx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            } catch (_) {}
+        }
+
+        function playSpinTickSound(stepIdx) {
+            const baseFreq = 280 + (stepIdx % 5) * 42;
+            triggerTone(baseFreq, baseFreq * 1.2, 0.035, 'triangle', 0.045);
+        }
+
+        function playReelStopClick(reelIndex) {
+            triggerTone(165 + reelIndex * 45, 65, 0.065, 'square', 0.06);
+            setTimeout(() => triggerTone(520 + reelIndex * 95, 290, 0.04, 'triangle', 0.06), 25);
+        }
+
+        function playWinFanfare() {
+            const freqs = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+            freqs.forEach((f, idx) => {
+                setTimeout(() => triggerTone(f, f * 1.04, 0.16, 'triangle', 0.095), idx * 75);
+            });
+        }
+
+        /* =====================================================================
+           BALANCE, BET & HUD MANAGEMENT
+           ===================================================================== */
+        function getBetValue() {
+            return BET_AMOUNTS[betTierIndex] || 1;
+        }
+
+        function updateFooterTelemetry() {
+            currentBalance = Number(Math.max(0, parseFloat(currentBalance) || 0).toFixed(2));
+            document.getElementById('footerBetValue').textContent = `Br${getBetValue().toFixed(2)}`;
+            document.getElementById('footerBalanceValue').textContent = `Br${currentBalance.toFixed(2)}`;
+        }
+
+        function addDemoCredits(amountToAdd = 100) {
+            currentBalance = Number((currentBalance + amountToAdd).toFixed(2));
+            updateFooterTelemetry();
+            triggerTone(520, 820, 0.12, 'triangle', 0.09);
+
+            const winBox = document.getElementById('winBannerBox');
+            const statusText = document.getElementById('statusBannerText');
+            winBox.classList.add('hidden');
+            statusText.classList.remove('hidden');
+            statusText.textContent = `+Br${amountToAdd.toFixed(2)} DEMO ADDED`;
+        }
+
+        function exitToHub() {
+            autoSpinEnabled = false;
+            syncControlButtons();
+            openDialog(
+                'AZ BINGO HUB',
+                `<p>Return to the main AZ Bingo lobby? Your current demo balance is <b>Br${currentBalance.toFixed(2)}</b>.</p>`
+            );
+        }
+
+        /* =====================================================================
+           3D REEL STRIP RENDERING & STAGGERED MECHANICAL SPIN PHYSICS
+           ===================================================================== */
+        function buildCellElement(symKey, isWinning = false) {
+            const sym = SYMBOLS_3D[symKey] || SYMBOLS_3D.plum;
+            const cell = document.createElement('div');
+            cell.className = `reel-symbol-cell ${isWinning ? 'win-cell' : ''}`;
+            cell.innerHTML = sym.svg;
+            return cell;
+        }
+
+        function renderReelsFinal(winCells = new Set(), winLines = []) {
+            for (let col = 0; col < 3; col++) {
+                const strip = document.getElementById(`reelStrip-${col}`);
+                if (!strip) continue;
+                strip.classList.remove('spinning');
+                strip.innerHTML = '';
+                for (let row = 0; row < 3; row++) {
+                    const symKey = reelsGrid[col][row];
+                    const isWin = winCells.has(`${col},${row}`);
+                    strip.appendChild(buildCellElement(symKey, isWin));
+                }
+            }
+            renderPaylinesOverlay(winLines);
+        }
+
+        function startVerticalReelStrips() {
+            for (let col = 0; col < 3; col++) {
+                const strip = document.getElementById(`reelStrip-${col}`);
+                if (!strip) continue;
+                strip.classList.remove('settled');
+                strip.innerHTML = '';
+
+                const loopPool = [];
+                for (let i = 0; i < 6; i++) {
+                    loopPool.push(SYMBOL_KEYS[(col * 2 + i) % SYMBOL_KEYS.length]);
+                }
+                const doubled = [...loopPool, ...loopPool];
+                doubled.forEach((symKey) => {
+                    strip.appendChild(buildCellElement(symKey, false));
+                });
+                strip.classList.add('spinning');
+            }
+        }
+
+        function stopReelAt(colIndex, finalThreeSymbols) {
+            const strip = document.getElementById(`reelStrip-${colIndex}`);
+            if (!strip) return;
+            strip.classList.remove('spinning');
+            strip.innerHTML = '';
+
+            for (let row = 0; row < 3; row++) {
+                strip.appendChild(buildCellElement(finalThreeSymbols[row], false));
+            }
+
+            void strip.offsetWidth;
+            strip.classList.add('settled');
+            playReelStopClick(colIndex);
+        }
+
+        function renderPaylinesOverlay(winLines) {
+            const svg = document.getElementById('paylineOverlaySvg');
+            if (!svg) return;
+            if (!winLines || winLines.length === 0) {
+                svg.innerHTML = '';
+                return;
+            }
+            const colCenters = [50, 150, 250];
+            const rowCenters = [50, 150, 250];
+            svg.innerHTML = winLines.map((line) => {
+                const points = line.map(([c, r]) => `${colCenters[c]},${rowCenters[r]}`).join(' ');
+                return `
+                    <polyline points="${points}" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" />
+                    <polyline points="${points}" fill="none" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                `;
+            }).join('');
+        }
+
+        function pickWeightedSymbol() {
+            const r = Math.random();
+            if (r < 0.06) return 'seven';
+            if (r < 0.15) return 'star';
+            if (r < 0.27) return 'bell';
+            if (r < 0.44) return 'watermelon';
+            if (r < 0.63) return 'cherry';
+            if (r < 0.82) return 'orange';
+            return 'plum';
+        }
+
+        function checkFixedPaylines() {
+            const lines = [
+                [[0, 0], [1, 0], [2, 0]],
+                [[0, 1], [1, 1], [2, 1]],
+                [[0, 2], [1, 2], [2, 2]],
+                [[0, 0], [1, 1], [2, 2]],
+                [[0, 2], [1, 1], [2, 0]]
+            ];
+            let totalWin = 0;
+            const winCells = new Set();
+            const winLines = [];
+            const bet = getBetValue();
+
+            lines.forEach((line) => {
+                const [a, b, c] = line;
+                const s1 = reelsGrid[a[0]][a[1]];
+                const s2 = reelsGrid[b[0]][b[1]];
+                const s3 = reelsGrid[c[0]][c[1]];
+                if (s1 === s2 && s2 === s3) {
+                    const mult = (SYMBOLS_3D[s1] && SYMBOLS_3D[s1].mult) || 8;
+                    totalWin = Number((totalWin + bet * (mult / 10)).toFixed(2));
+                    winLines.push(line);
+                    line.forEach(([col, row]) => winCells.add(`${col},${row}`));
+                }
+            });
+
+            return { totalWin, winCells, winLines };
+        }
+
+        function handleSpinClick() {
+            if (spinningInProgress) return;
+            const bet = getBetValue();
+
+            if (currentBalance < bet) {
+                autoSpinEnabled = false;
+                syncControlButtons();
+                openDialog(
+                    '⚠️ INSUFFICIENT BALANCE',
+                    `<p>Your current balance is <b>Br${currentBalance.toFixed(2)}</b>, while the selected bet is <b>Br${bet.toFixed(2)}</b>.</p>
+                     <p class="text-amber-300 font-bold">Open Bet Settings (<b>$</b>) or Menu (<b>≡</b>) and tap <b>+Br100 Demo</b> to spin immediately!</p>`
+                );
+                return;
+            }
+
+            spinningInProgress = true;
+            currentBalance = Number((currentBalance - bet).toFixed(2));
+            updateFooterTelemetry();
+
+            const winBox = document.getElementById('winBannerBox');
+            const statusText = document.getElementById('statusBannerText');
+            winBox.classList.add('hidden');
+            statusText.classList.remove('hidden');
+            statusText.textContent = 'REELS SPINNING...';
+            document.getElementById('spinArrowsIcon').classList.add('rotate-180');
+
+            startVerticalReelStrips();
+            triggerTone(185, 560, 0.11, 'sawtooth', 0.055);
+
+            const targetGrid = [0, 1, 2].map(() => [
+                pickWeightedSymbol(),
+                pickWeightedSymbol(),
+                pickWeightedSymbol()
+            ]);
+
+            const delays = turboEnabled ? [220, 440, 660] : [540, 980, 1440];
+            let tickIdx = 0;
+            const tickInterval = setInterval(() => {
+                playSpinTickSound(tickIdx++);
+            }, turboEnabled ? 55 : 85);
+
+            setTimeout(() => {
+                reelsGrid[0] = targetGrid[0];
+                stopReelAt(0, reelsGrid[0]);
+            }, delays[0]);
+
+            setTimeout(() => {
+                reelsGrid[1] = targetGrid[1];
+                stopReelAt(1, reelsGrid[1]);
+            }, delays[1]);
+
+            setTimeout(() => {
+                clearInterval(tickInterval);
+                reelsGrid[2] = targetGrid[2];
+                stopReelAt(2, reelsGrid[2]);
+                document.getElementById('spinArrowsIcon').classList.remove('rotate-180');
+
+                const { totalWin, winCells, winLines } = checkFixedPaylines();
+                renderReelsFinal(winCells, winLines);
+
+                if (totalWin > 0) {
+                    currentBalance = Number((currentBalance + totalWin).toFixed(2));
+                    updateFooterTelemetry();
+                    winBox.textContent = `🎉 WIN +Br${totalWin.toFixed(2)}!`;
+                    winBox.classList.remove('hidden');
+                    statusText.classList.add('hidden');
+                    playWinFanfare();
+                } else {
+                    winBox.classList.add('hidden');
+                    statusText.classList.remove('hidden');
+                    statusText.textContent = '5 FIXED LINES';
+                }
+
+                spinningInProgress = false;
+                if (autoSpinEnabled) {
+                    setTimeout(() => {
+                        if (autoSpinEnabled && !spinningInProgress) handleSpinClick();
+                    }, turboEnabled ? 320 : 720);
+                }
+            }, delays[2]);
+        }
+
+        /* =====================================================================
+           BUTTON HANDLERS & INTERACTIVE MODALS
+           ===================================================================== */
+        function stepBet(delta) {
+            if (spinningInProgress) return;
+            betTierIndex = Math.max(0, Math.min(BET_AMOUNTS.length - 1, betTierIndex + delta));
+            updateFooterTelemetry();
+            triggerTone(350, 490, 0.06, 'sine', 0.07);
+        }
+
+        function toggleAutoSpin() {
+            autoSpinEnabled = !autoSpinEnabled;
+            syncControlButtons();
+            triggerTone(440, 620, 0.07, 'triangle', 0.07);
+            if (autoSpinEnabled && !spinningInProgress) {
+                handleSpinClick();
+            }
+        }
+
+        function toggleTurbo() {
+            turboEnabled = !turboEnabled;
+            syncControlButtons();
+            triggerTone(520, 760, 0.06, 'sawtooth', 0.05);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) triggerTone(480, 660, 0.07, 'sine', 0.08);
+        }
+
+        function syncControlButtons() {
+            const turboBtn = document.getElementById('turboBtn');
+            const autoBtn = document.getElementById('autoSpinBtn');
+            const caption = document.getElementById('betPromptCaption');
+
+            if (turboBtn) turboBtn.classList.toggle('turbo-on', turboEnabled);
+            if (autoBtn) autoBtn.classList.toggle('auto-on', autoSpinEnabled);
+            if (caption) caption.textContent = autoSpinEnabled ? 'AUTO SPIN RUNNING' : 'PLACE YOUR BET';
+        }
+
+        function openDialog(title, bodyHtml) {
+            document.getElementById('slotModalHeading').textContent = title;
+            document.getElementById('slotModalBody').innerHTML = bodyHtml;
+            const backdrop = document.getElementById('slotModalBackdrop');
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+        }
+
+        function closeSlotModal() {
+            const backdrop = document.getElementById('slotModalBackdrop');
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('flex');
+        }
+
+        function openPaytableModal() {
+            const bet = getBetValue();
+            const itemsHtml = SYMBOL_KEYS.map((key) => {
+                const sym = SYMBOLS_3D[key];
+                const payout = (bet * (sym.mult / 10)).toFixed(2);
+                return `
+                    <div class="flex items-center justify-between bg-black/45 border border-amber-400/20 rounded-xl px-2.5 py-1.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 flex items-center justify-center shrink-0">${sym.svg}</div>
+                            <span class="font-bold text-amber-100">${sym.label}</span>
+                        </div>
+                        <span class="font-black text-amber-300 font-mono">3x = Br${payout}</span>
+                    </div>
+                `;
+            }).join('');
+
+            openDialog(
+                '2026 HIT SLOT • PAYTABLE & RULES',
+                `
+                <div class="text-[11px] font-black text-amber-300 uppercase tracking-wider">
+                    5 FIXED PAYLINES • BET Br${bet.toFixed(2)}
+                </div>
+                <div class="space-y-1.5">${itemsHtml}</div>
+                <div class="border-t border-amber-400/25 pt-2 text-[11px] text-amber-100/85 leading-relaxed">
+                    Match 3 identical symbols across any of the 5 fixed paylines (top row, middle row, bottom row, or both diagonals) to win.
+                </div>
+                `
+            );
+        }
+
+        function openBetSettingsModal() {
+            const presetButtons = BET_AMOUNTS.map((amt, idx) => `
+                <button
+                    type="button"
+                    onclick="selectBetTier(${idx})"
+                    class="py-2.5 rounded-xl font-black text-xs border cursor-pointer transition ${
+                        idx === betTierIndex
+                            ? 'btn-gold-grad text-slate-950 border-white shadow-lg'
+                            : 'bg-white/10 text-amber-100 border-amber-400/30 hover:bg-white/20'
+                    }"
+                >
+                    Br${amt.toFixed(2)}
+                </button>
+            `).join('');
+
+            openDialog(
+                'BET SETTINGS • 5 FIXED LINES',
+                `
+                <div class="bg-black/45 border border-white/15 rounded-xl p-2.5 flex items-center justify-between">
+                    <span class="text-white/70 font-bold">BALANCE</span>
+                    <span class="text-emerald-300 font-black font-mono">Br${currentBalance.toFixed(2)}</span>
+                </div>
+                <div class="bg-black/45 border border-white/15 rounded-xl p-2.5 flex items-center justify-between">
+                    <span class="text-white/70 font-bold">SELECTED BET</span>
+                    <span class="text-amber-300 font-black font-mono text-sm">Br${getBetValue().toFixed(2)}</span>
+                </div>
+                <button
+                    type="button"
+                    onclick="addDemoCredits(100); openBetSettingsModal();"
+                    class="w-full py-2.5 px-3 rounded-xl btn-gold-grad text-slate-950 font-black text-xs shadow cursor-pointer"
+                >
+                    🪙 +Br100 Demo
+                </button>
+                <p class="text-amber-100/85 font-bold pt-0.5">Choose Bet Amount (ETB):</p>
+                <div class="grid grid-cols-3 gap-2">${presetButtons}</div>
+                `
+            );
+        }
+
+        function selectBetTier(idx) {
+            betTierIndex = idx;
+            updateFooterTelemetry();
+            triggerTone(420, 580, 0.07, 'triangle', 0.08);
+            closeSlotModal();
+        }
+
+        function openMenuModal() {
+            openDialog(
+                '2026 HIT SLOT • MENU',
+                `
+                <div class="space-y-2">
+                    <button type="button" onclick="addDemoCredits(100); openMenuModal();" class="w-full py-2.5 px-3 rounded-xl btn-gold-grad text-slate-950 font-black text-xs cursor-pointer flex items-center justify-between shadow">
+                        <span>🪙 +Br100 Demo</span>
+                        <span class="font-mono">Br${currentBalance.toFixed(2)}</span>
+                    </button>
+                    <button type="button" onclick="closeSlotModal(); openBetSettingsModal();" class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-left font-bold text-amber-200 cursor-pointer flex items-center justify-between">
+                        <span>💰 Bet Settings</span>
+                        <span class="font-mono text-white">Br${getBetValue().toFixed(2)}</span>
+                    </button>
+                    <button type="button" onclick="closeSlotModal(); openPaytableModal();" class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-left font-bold text-amber-200 cursor-pointer flex items-center justify-between">
+                        <span>🏆 Paytable & 5 Fixed Lines</span>
+                        <span class="text-xs text-white/75">View</span>
+                    </button>
+                    <button type="button" onclick="closeSlotModal(); toggleSound();" class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-left font-bold text-amber-200 cursor-pointer flex items-center justify-between">
+                        <span>🔊 Sound Effects</span>
+                        <span class="font-black text-white">${soundEnabled ? 'ON' : 'OFF'}</span>
+                    </button>
+                </div>
+                `
+            );
+        }
+
+        /* =====================================================================
+           BOOT & INITIAL RENDER
+           ===================================================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            updateFooterTelemetry();
+            renderReelsFinal();
+        });
+    </script>
+</body>
+</html>
