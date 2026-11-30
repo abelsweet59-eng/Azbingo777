@@ -58,6 +58,7 @@
         .grid { display: grid; }
         .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         .shrink-0 { flex-shrink: 0; }
         .min-w-0 { min-width: 0; }
         .min-h-0 { min-height: 0; }
@@ -75,6 +76,7 @@
         .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
         .z-10 { z-index: 10; }
         .z-20 { z-index: 20; }
+        .z-40 { z-index: 40; }
         .z-50 { z-index: 50; }
         .w-full { width: 100%; }
         .h-full { height: 100%; }
@@ -93,6 +95,7 @@
         .max-w-sm { max-width: 384px; }
         .max-h-\[86vh\] { max-height: 86vh; }
         .px-1 { padding-left: 4px; padding-right: 4px; }
+        .px-2 { padding-left: 8px; padding-right: 8px; }
         .px-2\.5 { padding-left: 10px; padding-right: 10px; }
         .px-3 { padding-left: 12px; padding-right: 12px; }
         .px-3\.5 { padding-left: 14px; padding-right: 14px; }
@@ -112,6 +115,7 @@
         .p-2\.5 { padding: 10px; }
         .p-4 { padding: 16px; }
         .rounded { border-radius: 4px; }
+        .rounded-lg { border-radius: 8px; }
         .rounded-xl { border-radius: 12px; }
         .rounded-2xl { border-radius: 16px; }
         .rounded-full { border-radius: 9999px; }
@@ -136,6 +140,7 @@
         .text-xs { font-size: 12px; }
         .text-sm { font-size: 14px; }
         .text-base { font-size: 16px; }
+        .text-lg { font-size: 18px; }
         .text-3xl { font-size: 30px; }
         .tracking-wide { letter-spacing: 0.025em; }
         .tracking-wider { letter-spacing: 0.05em; }
@@ -157,12 +162,14 @@
         .text-amber-400 { color: #fbbf24; }
         .text-yellow-100 { color: #fef9c3; }
         .text-emerald-300 { color: #6ee7b7; }
+        .text-rose-400 { color: #fb7185; }
         .text-slate-950 { color: #090d16; }
         .bg-white { background-color: #ffffff; }
         .bg-white\/10 { background-color: rgba(255, 255, 255, 0.1); }
         .bg-black\/45 { background-color: rgba(0, 0, 0, 0.48); }
         .bg-black\/55 { background-color: rgba(0, 0, 0, 0.58); }
         .bg-black\/85 { background-color: rgba(0, 0, 0, 0.86); }
+        .bg-black\/90 { background-color: rgba(0, 0, 0, 0.92); }
         .bg-black\/95 { background-color: rgba(4, 2, 1, 0.98); }
         .bg-amber-500\/20 { background-color: rgba(245, 158, 11, 0.22); }
         .border-white\/15 { border-color: rgba(255, 255, 255, 0.16); }
@@ -192,6 +199,12 @@
 
         .btn-gold-grad {
             background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #ea580c 100%);
+        }
+        .btn-green-grad {
+            background: linear-gradient(135deg, #4ade80 0%, #16a34a 60%, #14532d 100%);
+        }
+        .btn-red-grad {
+            background: linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #881337 100%);
         }
         .az-hub-pill-btn {
             background: linear-gradient(90deg, #f59e0b 0%, #facc15 50%, #f59e0b 100%);
@@ -400,9 +413,6 @@
             z-index: 5;
         }
 
-        /* =====================================================================
-           HIGH-CONTRAST VIVID BLINK ON STAR & RED 777 (NO FLAME GRAPHICS)
-           ===================================================================== */
         @keyframes vividSymbolBlink {
             0%, 100% {
                 transform: scale(1);
@@ -430,6 +440,50 @@
                 drop-shadow(0 4px 5px rgba(69, 26, 3, 0.45))
                 saturate(1.24)
                 contrast(1.1);
+        }
+
+        /* =====================================================================
+           RISK / GAMBLE PLAYING CARDS
+           ===================================================================== */
+        .playing-card-face {
+            aspect-ratio: 2.5 / 3.5;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            border: 2px solid #eab308;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            position: relative;
+        }
+
+        .playing-card-back {
+            aspect-ratio: 2.5 / 3.5;
+            border-radius: 10px;
+            background:
+                repeating-linear-gradient(
+                    45deg,
+                    #991b1b 0px,
+                    #991b1b 6px,
+                    #7f1d1d 6px,
+                    #7f1d1d 12px
+                );
+            border: 2px solid #fde047;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .playing-card-back:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 18px rgba(250, 204, 21, 0.55);
+        }
+        .playing-card-back:active {
+            transform: scale(0.95);
         }
 
         /* =====================================================================
@@ -610,8 +664,27 @@
 
         <!-- CONTROLS SECTION -->
         <section class="px-4 pb-2 space-y-2 z-10">
+
+            <!-- RISK / TAKE WIN BAR (APPEARS WHEN totalWin > 0) -->
+            <div id="winDecisionBar" class="hidden grid grid-cols-2 gap-2 px-1">
+                <button
+                    type="button"
+                    onclick="openRiskGambleModal()"
+                    class="py-2.5 px-3 rounded-xl btn-red-grad border border-amber-300/80 text-white font-black text-xs tracking-wide shadow-lg active:scale-95 transition cursor-pointer"
+                >
+                    🃏 RISK (2x) • እጥፍ ሞክር
+                </button>
+                <button
+                    type="button"
+                    onclick="collectPendingWin()"
+                    class="py-2.5 px-3 rounded-xl btn-green-grad border border-white/80 text-white font-black text-xs tracking-wide shadow-lg active:scale-95 transition cursor-pointer"
+                >
+                    💰 TAKE WIN • ውሰድ
+                </button>
+            </div>
+
             <!-- Primary Row: Turbo | - | Central Circular Spin | + | Auto Spin -->
-            <div class="flex items-center justify-between gap-2 px-1">
+            <div id="primaryControlsRow" class="flex items-center justify-between gap-2 px-1">
                 <button
                     type="button"
                     id="turboBtn"
@@ -747,6 +820,56 @@
             </div>
         </footer>
 
+        <!-- RISK GAME (GAMBLE) INTERACTIVE OVERLAY -->
+        <div id="riskGameBackdrop" class="hidden fixed inset-0 bg-black/90 items-center justify-center p-4 z-40">
+            <div class="modal-card-bg border-2 border-amber-400 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-amber-400/25 pb-2">
+                    <div>
+                        <div class="text-xs font-black text-amber-300 tracking-wide">🃏 RISK GAME (GAMBLE)</div>
+                        <div id="riskAttemptLabel" class="text-[10px] text-amber-100/85">ዙር 1 / 10 • ከ Dealer ካርድ በላይ ምረጥ</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[9px] text-white/65">የአሁን ድል</div>
+                        <div id="riskCurrentWinDisplay" class="text-sm font-black text-emerald-300 font-mono">Br0.00</div>
+                    </div>
+                </div>
+
+                <div class="bg-black/45 border border-amber-400/20 rounded-xl p-2 flex items-center justify-between text-xs">
+                    <span class="text-amber-100/85">ካሸነፍክ (2x):</span>
+                    <span id="riskDoubleTargetDisplay" class="font-black text-amber-300 font-mono">Br0.00</span>
+                </div>
+
+                <!-- 5 Cards Row: Dealer Card + 4 Face-Down Cards -->
+                <div class="grid grid-cols-5 gap-1.5 py-1">
+                    <div class="space-y-1 text-center">
+                        <div id="riskDealerCardSlot" class="playing-card-face text-slate-950">
+                            <span class="text-lg">2</span>
+                            <span class="text-xs">♠</span>
+                        </div>
+                        <div class="text-[9px] font-black text-amber-300">DEALER</div>
+                    </div>
+
+                    <div id="riskPickSlot-0" class="space-y-1 text-center" onclick="pickRiskCard(0)"></div>
+                    <div id="riskPickSlot-1" class="space-y-1 text-center" onclick="pickRiskCard(1)"></div>
+                    <div id="riskPickSlot-2" class="space-y-1 text-center" onclick="pickRiskCard(2)"></div>
+                    <div id="riskPickSlot-3" class="space-y-1 text-center" onclick="pickRiskCard(3)"></div>
+                </div>
+
+                <div id="riskFeedbackText" class="text-center text-xs font-bold text-amber-200 min-h-[28px] flex items-center justify-center">
+                    ከተዘጉት 4 ካርዶች አንዱን ይንኩ!
+                </div>
+
+                <button
+                    type="button"
+                    id="riskTakeWinBtn"
+                    onclick="takeRiskWinnings()"
+                    class="w-full py-2.5 rounded-xl btn-green-grad border border-white/80 text-white font-black text-xs shadow cursor-pointer"
+                >
+                    💰 TAKE WIN (Br0.00 ውሰድ)
+                </button>
+            </div>
+        </div>
+
         <!-- MODAL DIALOG -->
         <div id="slotModalBackdrop" class="hidden fixed inset-0 bg-black/85 items-center justify-center p-4 z-50">
             <div class="modal-card-bg border-2 border-amber-400 rounded-2xl max-w-sm w-full max-h-[86vh] flex flex-col p-4 space-y-3 shadow-2xl">
@@ -769,6 +892,7 @@
         const BET_AMOUNTS = [1, 2, 5, 10, 20, 50];
         let betTierIndex = 0;
         let currentBalance = 0.00;
+        let pendingWinAmount = 0.00;
         let hubContext = { userId: '', name: '', username: '' };
         let spinningInProgress = false;
         let autoSpinEnabled = false;
@@ -776,11 +900,19 @@
         let soundEnabled = true;
         let webAudioCtx = null;
 
+        /* Risk Game State */
+        let riskActive = false;
+        let riskRoundCount = 0;
+        let riskDealerCard = null;
+        let riskHiddenCards = [];
+        let riskRoundLocked = false;
+
+        /* basePayout = 3-of-a-kind payout at Br1.00 bet */
         const SYMBOLS_3D = {
             plum: {
                 id: 'plum',
                 label: 'Glossy Plum (ፕላም)',
-                mult: 8,
+                basePayout: 8,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
                         <radialGradient id="plumBody" cx="35%" cy="28%" r="72%">
@@ -805,7 +937,7 @@
             orange: {
                 id: 'orange',
                 label: 'Juicy Orange (ብርቱካን)',
-                mult: 8,
+                basePayout: 8,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
                         <radialGradient id="orangeBody" cx="32%" cy="26%" r="74%">
@@ -832,7 +964,7 @@
             cherry: {
                 id: 'cherry',
                 label: 'Twin Cherries (ቼሪ)',
-                mult: 8,
+                basePayout: 8,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
                         <radialGradient id="cherryBody" cx="32%" cy="26%" r="72%">
@@ -858,7 +990,7 @@
             watermelon: {
                 id: 'watermelon',
                 label: 'Watermelon (ሐብሐብ)',
-                mult: 16,
+                basePayout: 16,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
                         <linearGradient id="melonFlesh" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -884,7 +1016,7 @@
             star: {
                 id: 'star',
                 label: 'Golden Star (ኮከብ)',
-                mult: 40,
+                basePayout: 40,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-vivid-blink">
                     <defs>
                         <linearGradient id="starFacetLight" x1="10%" y1="5%" x2="80%" y2="85%">
@@ -912,7 +1044,7 @@
             seven: {
                 id: 'seven',
                 label: 'Royal Red 777 (777)',
-                mult: 60,
+                basePayout: 60,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-vivid-blink">
                     <defs>
                         <linearGradient id="sevenRedFace" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -938,7 +1070,7 @@
             bell: {
                 id: 'bell',
                 label: 'Golden Bell (ደወል)',
-                mult: 20,
+                basePayout: 20,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
                         <linearGradient id="bellMetal" x1="15%" y1="10%" x2="85%" y2="90%">
@@ -1064,6 +1196,9 @@
         }
 
         function exitToHub() {
+            if (pendingWinAmount > 0) {
+                collectPendingWin(true);
+            }
             autoSpinEnabled = false;
             spinningInProgress = false;
             syncControlButtons();
@@ -1077,6 +1212,205 @@
             });
 
             window.location.replace(`/?${hubParams.toString()}`);
+        }
+
+        /* =====================================================================
+           WIN COLLECTION & RISK / GAMBLE ENGINE
+           ===================================================================== */
+        function setWinDecisionVisible(visible) {
+            const decisionBar = document.getElementById('winDecisionBar');
+            const controlsRow = document.getElementById('primaryControlsRow');
+            const caption = document.getElementById('betPromptCaption');
+            if (visible) {
+                decisionBar.classList.remove('hidden');
+                controlsRow.classList.add('hidden');
+                caption.textContent = 'RISK (2X) OR TAKE WIN';
+            } else {
+                decisionBar.classList.add('hidden');
+                controlsRow.classList.remove('hidden');
+                caption.textContent = autoSpinEnabled ? 'AUTO SPIN RUNNING' : 'PLACE YOUR BET';
+            }
+        }
+
+        function collectPendingWin(silent = false) {
+            if (pendingWinAmount <= 0) return;
+            const collected = pendingWinAmount;
+            pendingWinAmount = 0;
+            currentBalance = Number((currentBalance + collected).toFixed(2));
+            updateFooterTelemetry();
+            setWinDecisionVisible(false);
+
+            const winBox = document.getElementById('winBannerBox');
+            const statusText = document.getElementById('statusBannerText');
+            winBox.textContent = `✅ COLLECTED +Br${collected.toFixed(2)}`;
+            winBox.classList.remove('hidden');
+            statusText.classList.add('hidden');
+
+            if (!silent) {
+                triggerTone(587.33, 880, 0.12, 'triangle', 0.09);
+            }
+        }
+
+        const CARD_RANKS = [
+            { label: '2', value: 2 },
+            { label: '3', value: 3 },
+            { label: '4', value: 4 },
+            { label: '5', value: 5 },
+            { label: '6', value: 6 },
+            { label: '7', value: 7 },
+            { label: '8', value: 8 },
+            { label: '9', value: 9 },
+            { label: '10', value: 10 },
+            { label: 'J', value: 11 },
+            { label: 'Q', value: 12 },
+            { label: 'K', value: 13 },
+            { label: 'A', value: 14 }
+        ];
+        const CARD_SUITS = [
+            { symbol: '♠', red: false },
+            { symbol: '♣', red: false },
+            { symbol: '♥', red: true },
+            { symbol: '♦', red: true }
+        ];
+
+        function drawRandomCard(allowJoker = false) {
+            if (allowJoker && Math.random() < 0.08) {
+                return { label: 'JOKER', value: 99, suit: '★', red: true, isJoker: true };
+            }
+            const rank = CARD_RANKS[Math.floor(Math.random() * CARD_RANKS.length)];
+            const suit = CARD_SUITS[Math.floor(Math.random() * CARD_SUITS.length)];
+            return { label: rank.label, value: rank.value, suit: suit.symbol, red: suit.red, isJoker: false };
+        }
+
+        function renderCardFaceHtml(card) {
+            if (card.isJoker) {
+                return `
+                    <div class="playing-card-face text-rose-400">
+                        <span class="text-[10px] font-black tracking-tight">JOKER</span>
+                        <span class="text-base">🃏</span>
+                    </div>
+                `;
+            }
+            const colorCls = card.red ? 'text-rose-400' : 'text-slate-950';
+            return `
+                <div class="playing-card-face ${colorCls}">
+                    <span class="text-base leading-none">${card.label}</span>
+                    <span class="text-xs leading-none mt-0.5">${card.suit}</span>
+                </div>
+            `;
+        }
+
+        function openRiskGambleModal() {
+            if (pendingWinAmount <= 0) return;
+            autoSpinEnabled = false;
+            syncControlButtons();
+            riskActive = true;
+            riskRoundCount = 1;
+            setupRiskRound();
+            const backdrop = document.getElementById('riskGameBackdrop');
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+        }
+
+        function setupRiskRound() {
+            riskRoundLocked = false;
+            riskDealerCard = drawRandomCard(false);
+            riskHiddenCards = [
+                drawRandomCard(true),
+                drawRandomCard(true),
+                drawRandomCard(true),
+                drawRandomCard(true)
+            ];
+
+            document.getElementById('riskAttemptLabel').textContent = `ዙር ${riskRoundCount} / 10 • ከ Dealer (${riskDealerCard.label}) በላይ ምረጥ`;
+            document.getElementById('riskCurrentWinDisplay').textContent = `Br${pendingWinAmount.toFixed(2)}`;
+            document.getElementById('riskDoubleTargetDisplay').textContent = `Br${(pendingWinAmount * 2).toFixed(2)}`;
+            document.getElementById('riskTakeWinBtn').textContent = `💰 TAKE WIN (Br${pendingWinAmount.toFixed(2)} ውሰድ)`;
+            document.getElementById('riskFeedbackText').textContent = 'ከተዘጉት 4 ካርዶች አንዱን ይንኩ!';
+
+            document.getElementById('riskDealerCardSlot').outerHTML = `
+                <div id="riskDealerCardSlot" class="playing-card-face ${riskDealerCard.red ? 'text-rose-400' : 'text-slate-950'}">
+                    <span class="text-base leading-none">${riskDealerCard.label}</span>
+                    <span class="text-xs leading-none mt-0.5">${riskDealerCard.suit}</span>
+                </div>
+            `;
+
+            for (let i = 0; i < 4; i++) {
+                const slot = document.getElementById(`riskPickSlot-${i}`);
+                slot.innerHTML = `
+                    <div class="playing-card-back">
+                        <span class="text-amber-300 font-black text-xs">AZ</span>
+                    </div>
+                    <div class="text-[9px] font-bold text-white/65">#${i + 1}</div>
+                `;
+            }
+        }
+
+        function pickRiskCard(pickIndex) {
+            if (!riskActive || riskRoundLocked) return;
+            riskRoundLocked = true;
+
+            const chosen = riskHiddenCards[pickIndex];
+            for (let i = 0; i < 4; i++) {
+                const slot = document.getElementById(`riskPickSlot-${i}`);
+                const tag = i === pickIndex ? 'YOU' : `#${i + 1}`;
+                const tagColor = i === pickIndex ? 'text-emerald-300 font-black' : 'text-white/65';
+                slot.innerHTML = `
+                    ${renderCardFaceHtml(riskHiddenCards[i])}
+                    <div class="text-[9px] ${tagColor}">${tag}</div>
+                `;
+            }
+
+            const feedback = document.getElementById('riskFeedbackText');
+
+            if (chosen.value > riskDealerCard.value) {
+                pendingWinAmount = Number((pendingWinAmount * 2).toFixed(2));
+                document.getElementById('riskCurrentWinDisplay').textContent = `Br${pendingWinAmount.toFixed(2)}`;
+                document.getElementById('riskTakeWinBtn').textContent = `💰 TAKE WIN (Br${pendingWinAmount.toFixed(2)} ውሰድ)`;
+                playWinFanfare();
+
+                if (riskRoundCount >= 10) {
+                    feedback.textContent = `🎉 10/10 አሸነፍክ! Br${pendingWinAmount.toFixed(2)} ወደ ሂሳብ ገብቷል።`;
+                    setTimeout(() => takeRiskWinnings(), 1200);
+                } else {
+                    feedback.textContent = `🎉 አሸነፍክ! ድልህ በ2x ተባዝቶ Br${pendingWinAmount.toFixed(2)} ሆኗል!`;
+                    riskRoundCount += 1;
+                    setTimeout(() => {
+                        if (riskActive) setupRiskRound();
+                    }, 1250);
+                }
+            } else if (chosen.value === riskDealerCard.value) {
+                triggerTone(440, 440, 0.12, 'triangle', 0.08);
+                feedback.textContent = '🤝 አቻ (DRAW)! ገንዘብህ አልተቀየረም — እንደገና ሞክር።';
+                setTimeout(() => {
+                    if (riskActive) setupRiskRound();
+                }, 1200);
+            } else {
+                triggerTone(220, 95, 0.25, 'sawtooth', 0.09);
+                pendingWinAmount = 0;
+                feedback.textContent = '❌ Dealer አሸነፈ! የሪስክ ዙሩ አብቅቷል።';
+                setTimeout(() => {
+                    closeRiskGambleModal();
+                    setWinDecisionVisible(false);
+                    const winBox = document.getElementById('winBannerBox');
+                    const statusText = document.getElementById('statusBannerText');
+                    winBox.classList.add('hidden');
+                    statusText.classList.remove('hidden');
+                    statusText.textContent = 'RISK LOST • 5 FIXED LINES';
+                }, 1300);
+            }
+        }
+
+        function takeRiskWinnings() {
+            closeRiskGambleModal();
+            collectPendingWin(false);
+        }
+
+        function closeRiskGambleModal() {
+            riskActive = false;
+            const backdrop = document.getElementById('riskGameBackdrop');
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('flex');
         }
 
         /* =====================================================================
@@ -1187,8 +1521,8 @@
                 const s2 = reelsGrid[b[0]][b[1]];
                 const s3 = reelsGrid[c[0]][c[1]];
                 if (s1 === s2 && s2 === s3) {
-                    const mult = (SYMBOLS_3D[s1] && SYMBOLS_3D[s1].mult) || 8;
-                    totalWin = Number((totalWin + bet * (mult / 10)).toFixed(2));
+                    const basePayout = (SYMBOLS_3D[s1] && SYMBOLS_3D[s1].basePayout) || 8;
+                    totalWin = Number((totalWin + basePayout * bet).toFixed(2));
                     winLines.push(line);
                     line.forEach(([col, row]) => winCells.add(`${col},${row}`));
                 }
@@ -1199,6 +1533,9 @@
 
         function handleSpinClick() {
             if (spinningInProgress) return;
+            if (pendingWinAmount > 0) {
+                collectPendingWin(true);
+            }
             const bet = getBetValue();
 
             if (currentBalance < bet) {
@@ -1258,12 +1595,18 @@
                 renderReelsFinal(winCells, winLines);
 
                 if (totalWin > 0) {
-                    currentBalance = Number((currentBalance + totalWin).toFixed(2));
-                    updateFooterTelemetry();
                     winBox.textContent = `🎉 WIN +Br${totalWin.toFixed(2)}!`;
                     winBox.classList.remove('hidden');
                     statusText.classList.add('hidden');
                     playWinFanfare();
+
+                    if (autoSpinEnabled) {
+                        currentBalance = Number((currentBalance + totalWin).toFixed(2));
+                        updateFooterTelemetry();
+                    } else {
+                        pendingWinAmount = totalWin;
+                        setWinDecisionVisible(true);
+                    }
                 } else {
                     winBox.classList.add('hidden');
                     statusText.classList.remove('hidden');
@@ -1284,12 +1627,14 @@
            ===================================================================== */
         function stepBet(delta) {
             if (spinningInProgress) return;
+            if (pendingWinAmount > 0) collectPendingWin(true);
             betTierIndex = Math.max(0, Math.min(BET_AMOUNTS.length - 1, betTierIndex + delta));
             updateFooterTelemetry();
             triggerTone(350, 490, 0.06, 'sine', 0.07);
         }
 
         function toggleAutoSpin() {
+            if (pendingWinAmount > 0) collectPendingWin(true);
             autoSpinEnabled = !autoSpinEnabled;
             syncControlButtons();
             triggerTone(440, 620, 0.07, 'triangle', 0.07);
@@ -1317,7 +1662,9 @@
 
             if (turboBtn) turboBtn.classList.toggle('turbo-on', turboEnabled);
             if (autoBtn) autoBtn.classList.toggle('auto-on', autoSpinEnabled);
-            if (caption) caption.textContent = autoSpinEnabled ? 'AUTO SPIN RUNNING' : 'PLACE YOUR BET';
+            if (caption && pendingWinAmount <= 0) {
+                caption.textContent = autoSpinEnabled ? 'AUTO SPIN RUNNING' : 'PLACE YOUR BET';
+            }
         }
 
         function openDialog(title, bodyHtml) {
@@ -1338,7 +1685,7 @@
             const bet = getBetValue();
             const itemsHtml = SYMBOL_KEYS.map((key) => {
                 const sym = SYMBOLS_3D[key];
-                const payout = (bet * (sym.mult / 10)).toFixed(2);
+                const payout = (sym.basePayout * bet).toFixed(2);
                 return `
                     <div class="flex items-center justify-between bg-black/45 border border-amber-400/20 rounded-xl px-2.5 py-1.5">
                         <div class="flex items-center gap-2.5">
@@ -1370,8 +1717,11 @@
                 `
                 <div class="space-y-2">
                     <div class="text-[11px] font-black text-amber-300 uppercase tracking-wider">
-                        1. PAYTABLE (5 ቋሚ መስመሮች • ውርርድ Br${bet.toFixed(2)})
+                        1. PAYTABLE (5 ቋሚ መስመሮች • ውርርድ Br${bet.toFixed(2)} • ${bet}x ብዜት)
                     </div>
+                    <p class="text-[10px] text-amber-200/85">
+                        የመሠረት ክፍያ (Br1.00 ውርርድ) በተመረጠው ውርርድ (<b>${bet}x</b>) ይባዛል፦ ለምሳሌ በ 1 ብር ቼሪ = Br8.00፣ በ 10 ብር ቼሪ = Br80.00።
+                    </p>
                     <div class="space-y-1.5">${itemsHtml}</div>
                 </div>
 
@@ -1421,6 +1771,7 @@
         }
 
         function openBetSettingsModal() {
+            if (pendingWinAmount > 0) collectPendingWin(true);
             const presetButtons = BET_AMOUNTS.map((amt, idx) => `
                 <button
                     type="button"
