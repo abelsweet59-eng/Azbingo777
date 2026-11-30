@@ -27,9 +27,9 @@
                 border-color: rgba(255, 255, 255, 0.6);
             }
             50% { 
-                transform: scale(1.05); 
+                transform: scale(1.04); 
                 background: linear-gradient(to right, #fbbf24, #ef4444);
-                box-shadow: 0 0 22px rgba(239, 68, 68, 0.9), 0 0 35px rgba(245, 158, 11, 1), inset 0 0 12px rgba(255, 255, 255, 0.8);
+                box-shadow: 0 0 20px rgba(239, 68, 68, 0.9), 0 0 32px rgba(245, 158, 11, 1), inset 0 0 12px rgba(255, 255, 255, 0.8);
                 border-color: #ffffff;
             }
         }
@@ -89,27 +89,29 @@
 
     <div class="w-full max-w-[430px] h-screen sm:h-[850px] bg-gradient-to-b from-[#0a1128] via-[#0d1b3e] to-[#040814] flex flex-col justify-between shadow-2xl sm:rounded-2xl border border-amber-500/30 overflow-hidden relative">
 
-        <!-- 3.5s GAME LOADING OVERLAY -->
+        <!-- GAME LOADING OVERLAY (LOGO + "እባክዎ ትንሽ ይጠብቁ" ONLY, NO SECONDS TEXT) -->
         <div id="game-loading-overlay" class="hidden absolute inset-0 bg-[#050b1d]/95 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-center space-y-4">
-            <div class="relative w-20 h-20 flex items-center justify-center">
+            <div class="relative w-24 h-24 flex items-center justify-center">
                 <div class="absolute inset-0 rounded-full border-4 border-amber-500/20 border-t-amber-400 game-loader-ring"></div>
-                <div class="w-14 h-14 rounded-full bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-2xl pulse-ball">
-                    🎮
+                <div id="loading-game-logo" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/25 to-blue-900/50 border border-amber-400/50 flex items-center justify-center text-3xl font-black text-amber-300 shadow-lg pulse-ball">
+                    🎯
                 </div>
             </div>
             <div class="space-y-1">
-                <div id="loading-game-title" class="text-base font-black text-amber-300 tracking-wide">ጨዋታው በመጫን ላይ...</div>
-                <div id="loading-game-sub" class="text-xs text-gray-300">እባክዎ ትንሽ ይጠብቁ (3.5s)</div>
-            </div>
-            <div class="w-48 h-2 bg-white/10 rounded-full overflow-hidden border border-amber-500/30">
-                <div id="loading-progress-bar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300 transition-all duration-300"></div>
+                <div id="loading-game-title" class="text-lg font-black text-amber-300 tracking-wide">AZ</div>
+                <div class="text-xs font-bold text-gray-200">እባክዎ ትንሽ ይጠብቁ</div>
             </div>
         </div>
 
         <!-- Top Header -->
         <header class="flex justify-between items-center px-3 py-2 bg-black/40 border-b border-amber-500/20 backdrop-blur-md z-20">
-            <div id="header-title" class="text-sm font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-amber-200 to-yellow-300 whitespace-nowrap cursor-pointer flex items-center gap-1.5" onclick="returnToHub()">
-                <span>🎯</span> AZ GAMING HUB
+            <div id="header-left-area" class="flex items-center gap-2">
+                <div id="header-hub-brand" class="text-sm font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-amber-200 to-yellow-300 whitespace-nowrap cursor-pointer flex items-center gap-1.5" onclick="returnToHub()">
+                    <span>🎯</span> AZ GAMING HUB
+                </div>
+                <button id="header-lobby-blink-btn" onclick="returnToHub()" class="hidden blink-btn text-white text-[10px] font-black px-2.5 py-1 rounded-lg border border-amber-200 shadow-lg whitespace-nowrap cursor-pointer">
+                    🔥 ሎቢ
+                </button>
             </div>
             <div class="flex items-center gap-2">
                 <div id="connection-status" class="text-[9px] px-2 py-0.5 rounded-full bg-red-600 font-bold whitespace-nowrap">Connecting...</div>
@@ -144,7 +146,7 @@
         <!-- TABS CONTAINER -->
         <div id="tab-container" class="flex-1 overflow-hidden relative flex flex-col">
             
-            <!-- VIEW 0: GAMES HUB (MAIN LOBBY WITH SHARED WALLET & HISTORY) -->
+            <!-- VIEW 0: GAMES HUB (MAIN LOBBY WITH COLLAPSIBLE WALLET FOLDER/BUTTON) -->
             <div id="view-hub" class="tab-content flex-1 flex flex-col p-4 space-y-4 overflow-y-auto custom-scroll relative">
                 <div class="absolute -top-10 -left-10 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute top-1/2 -right-10 w-48 h-48 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
@@ -451,27 +453,42 @@
                     </div>
                 </div>
 
-                <!-- SHARED CENTRAL WALLET & HISTORY SECTION IN LOBBY -->
-                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] p-3.5 rounded-2xl border border-amber-500/40 shadow-xl space-y-2.5 z-10">
-                    <div class="flex items-center justify-between">
-                        <div class="text-xs text-blue-200 font-bold">💰 የእርስዎ ሂሳብ (Shared Wallet)</div>
-                        <span class="text-[9px] text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold">ሁሉም ጨዋታዎች ይጋሩታል</span>
-                    </div>
-                    <div class="text-2xl font-black text-amber-400 font-mono" id="hub-wallet-balance">0.00 ብር</div>
-                    <div class="text-[10px] text-amber-200/80">⚠️ ዲፖዚት ቢያንስ 20 ብር፣ ዊዝድሮዋል ቢያንስ 100 ብር ነው።</div>
-                    <div class="flex gap-2 pt-1">
-                        <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-bold shadow cursor-pointer">ገንዘብ አስገባ (Deposit)</button>
-                        <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold border border-white/10 shadow cursor-pointer">ገንዘብ አውጣ (Withdraw)</button>
-                    </div>
-                </div>
+                <!-- COLLAPSIBLE WALLET FOLDER / BUTTON IN LOBBY -->
+                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] rounded-2xl border border-amber-500/40 shadow-xl z-10 overflow-hidden">
+                    <button id="hub-wallet-folder-btn" onclick="toggleHubWalletFolder()" class="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-white/5 transition-all cursor-pointer">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-base">📁</span>
+                            <div>
+                                <div class="text-xs font-black text-amber-300">ዋሌት (Wallet Folder)</div>
+                                <div class="text-[10px] text-gray-300 font-mono" id="hub-wallet-summary-preview">ቀሪ ሂሳብ: 0.00 ብር • ሂስትሪ & ተቀማጭ</div>
+                            </div>
+                        </div>
+                        <span id="hub-wallet-folder-arrow" class="text-xs font-black text-amber-400 bg-black/40 px-2.5 py-1 rounded-lg border border-amber-500/30">ክፈት ▼</span>
+                    </button>
 
-                <div class="bg-[#0b1633] p-3 rounded-2xl border border-amber-500/30 space-y-2 z-10">
-                    <div class="flex justify-between items-center border-b border-white/10 pb-1.5">
-                        <h3 class="text-xs font-bold text-amber-400">📜 የሂሳብ እንቅስቃሴ ታሪክ (Shared History)</h3>
-                        <span class="text-[9px] text-gray-400">ገቢ / ወጪ</span>
-                    </div>
-                    <div id="transaction-history-list" class="space-y-1.5 max-h-40 overflow-y-auto custom-scroll text-[10px]">
-                        <div class="text-center text-gray-500 py-3">ምንም የሂሳብ ታሪክ የለም</div>
+                    <div id="hub-wallet-folder-content" class="hidden px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/10 bg-black/25">
+                        <div class="bg-[#0b1633] p-3 rounded-xl border border-amber-500/30 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="text-[11px] text-blue-200 font-bold">የእርስዎ ሂሳብ (Shared Wallet)</div>
+                                <span class="text-[9px] text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold">ሁሉም ጨዋታዎች ይጋሩታል</span>
+                            </div>
+                            <div class="text-2xl font-black text-amber-400 font-mono" id="hub-wallet-balance">0.00 ብር</div>
+                            <div class="text-[10px] text-amber-200/80">⚠️ ዲፖዚት ቢያንስ 20 ብር፣ ዊዝድሮዋል ቢያንስ 100 ብር ነው።</div>
+                            <div class="flex gap-2 pt-1">
+                                <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-bold shadow cursor-pointer">ገንዘብ አስገባ (Deposit)</button>
+                                <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold border border-white/10 shadow cursor-pointer">ገንዘብ አውጣ (Withdraw)</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#0b1633] p-3 rounded-xl border border-amber-500/30 space-y-2">
+                            <div class="flex justify-between items-center border-b border-white/10 pb-1.5">
+                                <h3 class="text-xs font-bold text-amber-400">📜 የሂሳብ እንቅስቃሴ ታሪክ (Shared History)</h3>
+                                <span class="text-[9px] text-gray-400">ገቢ / ወጪ</span>
+                            </div>
+                            <div id="transaction-history-list" class="space-y-1.5 max-h-40 overflow-y-auto custom-scroll text-[10px]">
+                                <div class="text-center text-gray-500 py-3">ምንም የሂሳብ ታሪክ የለም</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -718,7 +735,7 @@
             <!-- TAB 3: ADMIN PANEL -->
             <div id="tab-admin-panel" class="tab-content hidden flex-1 p-3 space-y-3 overflow-y-auto custom-scroll bg-[#0a1128]">
                 <div class="flex justify-between items-center border-b border-white/10 pb-2">
-                    <h2 class="text-sm font-bold text-amber-400">🛡️ የአድሚን መቆጣጠሪያ ፓነል</h2>
+                    <h2 class="text-sm font-bold text-amber-400">🛡️ የአድሚን መቆጣጣሪያ ፓነል</h2>
                     <button onclick="returnToHub()" class="text-xs bg-white/10 py-1 rounded px-2">ዝጋ</button>
                 </div>
 
@@ -906,16 +923,13 @@
             </div>
         </div>
 
-        <!-- BOTTOM NAV (ONLY GAME, RULES, AND BLINK/FLAME LOBBY BUTTON) -->
-        <nav id="bottom-nav" class="hidden grid-cols-3 bg-[#0a1128] border-t border-amber-500/20 py-1.5 px-2 z-20 gap-1.5">
+        <!-- BOTTOM NAV (ONLY GAME AND RULES) -->
+        <nav id="bottom-nav" class="hidden grid-cols-2 bg-[#0a1128] border-t border-amber-500/20 py-1.5 px-3 z-20 gap-2">
             <button id="nav-btn-game" onclick="switchTab('game', this)" class="nav-btn flex items-center justify-center gap-1 text-amber-400 bg-blue-950/60 py-1.5 rounded-xl border border-amber-500/40 shadow transition-all cursor-pointer">
                 <span class="text-[11px] font-black tracking-wide">🎮 ጨዋታ</span>
             </button>
             <button id="nav-btn-rules" onclick="switchTab('rules', this)" class="nav-btn flex items-center justify-center gap-1 text-gray-400 bg-white/5 py-1.5 rounded-xl border border-white/10 shadow transition-all cursor-pointer">
                 <span class="text-[11px] font-bold tracking-wide">📖 የጨዋታ ህግ</span>
-            </button>
-            <button onclick="returnToHub()" class="blink-btn flex items-center justify-center gap-1 text-white py-1.5 rounded-xl border border-amber-300 shadow-lg transition-all cursor-pointer">
-                <span class="text-[11px] font-black tracking-wide">🔥 ሎቢ</span>
             </button>
         </nav>
     </div>
@@ -938,6 +952,7 @@
         let currentGamePhase = 'waiting';
         let activeRoundId = null;
         let isGameLoading = false;
+        let isHubWalletFolderOpen = false;
 
         let wasHiddenDuringRound = false;
         let hiddenPhaseSnapshot = 'waiting';
@@ -990,27 +1005,31 @@
             try { transactionHistory = JSON.parse(localStorage.getItem(userHistoryKey)) || []; } catch(e) { transactionHistory = []; }
         }
 
+        function toggleHubWalletFolder() {
+            isHubWalletFolderOpen = !isHubWalletFolderOpen;
+            const contentEl = document.getElementById('hub-wallet-folder-content');
+            const arrowEl = document.getElementById('hub-wallet-folder-arrow');
+            if (contentEl) {
+                contentEl.classList.toggle('hidden', !isHubWalletFolderOpen);
+            }
+            if (arrowEl) {
+                arrowEl.innerText = isHubWalletFolderOpen ? "ዝጋ ▲" : "ክፈት ▼";
+            }
+        }
+
         /* =====================================================================
-           3.5 SECOND LOADING TRANSITION FOR ALL THREE GAMES
+           GAME LOADING TRANSITION (LOGO + "እባክዎ ትንሽ ይጠብቁ" ONLY)
            ===================================================================== */
-        function playGameLoadingThenRun(gameNameAmharic, onCompleteCallback) {
+        function playGameLoadingThenRun(logoSymbol, gameNameAmharic, onCompleteCallback) {
             if (isGameLoading) return;
             isGameLoading = true;
 
             const overlay = document.getElementById('game-loading-overlay');
+            const logoEl = document.getElementById('loading-game-logo');
             const titleEl = document.getElementById('loading-game-title');
-            const subEl = document.getElementById('loading-game-sub');
-            const barEl = document.getElementById('loading-progress-bar');
 
-            if (titleEl) titleEl.innerText = `${gameNameAmharic} በመጫን ላይ...`;
-            if (subEl) subEl.innerText = "እባክዎ ትንሽ ይጠብቁ (3.5s)";
-            if (barEl) {
-                barEl.style.transition = 'none';
-                barEl.style.width = '0%';
-                void barEl.offsetWidth;
-                barEl.style.transition = 'width 3500ms linear';
-                barEl.style.width = '100%';
-            }
+            if (logoEl) logoEl.innerText = logoSymbol;
+            if (titleEl) titleEl.innerText = gameNameAmharic;
             if (overlay) overlay.classList.remove('hidden');
 
             setTimeout(() => {
@@ -1019,7 +1038,7 @@
                 if (typeof onCompleteCallback === 'function') {
                     onCompleteCallback();
                 }
-            }, 3500);
+            }, 2500);
         }
 
         function openSeparateLudoPage() {
@@ -1027,7 +1046,7 @@
                 alert("Coming Soon");
                 return;
             }
-            playGameLoadingThenRun("AZ LUDO", () => {
+            playGameLoadingThenRun("🎲", "AZ LUDO", () => {
                 const params = new URLSearchParams({
                     userId: telegramUserId,
                     name: userFullName,
@@ -1043,7 +1062,7 @@
                 alert("Coming Soon");
                 return;
             }
-            playGameLoadingThenRun("AZ HIT SLOT", () => {
+            playGameLoadingThenRun("🎰", "AZ HIT SLOT", () => {
                 const params = new URLSearchParams({
                     userId: telegramUserId,
                     name: userFullName,
@@ -1114,7 +1133,20 @@
             }
         }
 
+        function syncHeaderForContext() {
+            const hubBrand = document.getElementById('header-hub-brand');
+            const lobbyBlinkBtn = document.getElementById('header-lobby-blink-btn');
+            if (activeScreenContext === 'hub') {
+                if (hubBrand) hubBrand.classList.remove('hidden');
+                if (lobbyBlinkBtn) lobbyBlinkBtn.classList.add('hidden');
+            } else {
+                if (hubBrand) hubBrand.classList.add('hidden');
+                if (lobbyBlinkBtn) lobbyBlinkBtn.classList.remove('hidden');
+            }
+        }
+
         function enforceHubVisualIsolation() {
+            syncHeaderForContext();
             if (activeScreenContext === 'hub') {
                 const winnerModal = document.getElementById('winner-modal');
                 if (winnerModal) winnerModal.classList.add('hidden');
@@ -1280,6 +1312,7 @@
                 }
 
                 if (activeScreenContext === 'bingo') {
+                    syncHeaderForContext();
                     syncBingoGameScreenFromState();
                 } else {
                     enforceHubVisualIsolation();
@@ -1713,10 +1746,10 @@
 
         function selectGame(gameKey) {
             if (gameKey === 'bingo') {
-                playGameLoadingThenRun("AZ BINGO", () => {
+                playGameLoadingThenRun("🎯", "AZ BINGO", () => {
                     activeScreenContext = 'bingo';
+                    syncHeaderForContext();
                     document.getElementById('view-hub').classList.add('hidden');
-                    document.getElementById('header-title').innerHTML = `<span>🎯</span> AZ Bingo`;
                     document.getElementById('stats-bar-section').classList.remove('hidden');
                     document.getElementById('stats-bar-section').classList.add('grid');
                     document.getElementById('bottom-nav').classList.remove('hidden');
@@ -1730,9 +1763,9 @@
 
         function returnToHub() {
             activeScreenContext = 'hub';
+            syncHeaderForContext();
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.getElementById('view-hub').classList.remove('hidden');
-            document.getElementById('header-title').innerHTML = `<span>🎯</span> AZ GAMING HUB`;
             enforceHubVisualIsolation();
             updateWalletUI();
             renderHistoryUI();
@@ -2123,9 +2156,12 @@
         }
 
         function updateWalletUI() {
+            const formatted = Number(walletBalance || 0).toFixed(2);
             const hubBalEl = document.getElementById('hub-wallet-balance');
-            if (hubBalEl) hubBalEl.innerText = Number(walletBalance || 0).toFixed(2) + " ብር";
-            localStorage.setItem(userLocalStorageKey, String(Number(walletBalance || 0).toFixed(2)));
+            const summaryEl = document.getElementById('hub-wallet-summary-preview');
+            if (hubBalEl) hubBalEl.innerText = formatted + " ብር";
+            if (summaryEl) summaryEl.innerText = `ቀሪ ሂሳብ: ${formatted} ብር • ሂስትሪ & ተቀማጭ`;
+            localStorage.setItem(userLocalStorageKey, formatted);
         }
 
         function openDepositModal() { 
@@ -2443,6 +2479,7 @@
         function openAdminPanel() {
             if (!isAdmin) { alert("⚠️ ይቅርታ! ፈቃድ የለዎትም!"); return; }
             activeScreenContext = 'bingo';
+            syncHeaderForContext();
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.getElementById('tab-admin-panel').classList.remove('hidden');
             requestRealUsersList();
@@ -2451,6 +2488,7 @@
 
         let switchTab = function(tabId, btn) {
             activeScreenContext = 'bingo';
+            syncHeaderForContext();
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
             document.getElementById(`tab-${tabId}`).classList.remove('hidden');
             document.querySelectorAll('.nav-btn').forEach(b => {
