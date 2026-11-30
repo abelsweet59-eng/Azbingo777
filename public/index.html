@@ -146,7 +146,7 @@
         <!-- TABS CONTAINER -->
         <div id="tab-container" class="flex-1 overflow-hidden relative flex flex-col">
             
-            <!-- VIEW 0: GAMES HUB (MAIN LOBBY WITH COLLAPSIBLE WALLET FOLDER/BUTTON) -->
+            <!-- VIEW 0: GAMES HUB (MAIN LOBBY) -->
             <div id="view-hub" class="tab-content flex-1 flex flex-col p-4 space-y-4 overflow-y-auto custom-scroll relative">
                 <div class="absolute -top-10 -left-10 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute top-1/2 -right-10 w-48 h-48 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
@@ -453,69 +453,15 @@
                     </div>
                 </div>
 
-                <!-- COLLAPSIBLE WALLET FOLDER / BUTTON IN LOBBY -->
-                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] rounded-2xl border border-amber-500/40 shadow-xl z-10 overflow-hidden">
-                    <button id="hub-wallet-folder-btn" onclick="toggleHubWalletFolder()" class="w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-white/5 transition-all cursor-pointer">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-base">📁</span>
-                            <div>
-                                <div class="text-xs font-black text-amber-300">ዋሌት (Wallet Folder)</div>
-                                <div class="text-[10px] text-gray-300 font-mono" id="hub-wallet-summary-preview">ቀሪ ሂሳብ: 0.00 ብር • ሂስትሪ & ተቀማጭ</div>
-                            </div>
-                        </div>
-                        <span id="hub-wallet-folder-arrow" class="text-xs font-black text-amber-400 bg-black/40 px-2.5 py-1 rounded-lg border border-amber-500/30">ክፈት ▼</span>
+                <!-- RED-MARKED LOBBY AREA: SINGLE WALLET / BALANCE BUTTON -->
+                <div class="z-10 pt-1">
+                    <button id="hub-wallet-open-btn" onclick="openHubWalletModal()" class="w-full bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:opacity-95 text-black font-black text-xs py-3 px-4 rounded-2xl shadow-xl border border-amber-200/80 flex items-center justify-between cursor-pointer transition-all">
+                        <span class="flex items-center gap-2">
+                            <span class="text-base">💰</span>
+                            <span>ዋሌት / ሂሳብ</span>
+                        </span>
+                        <span id="hub-wallet-btn-balance" class="font-mono text-xs bg-black/20 text-black px-2.5 py-0.5 rounded-full font-black">0.00 ብር</span>
                     </button>
-
-                    <div id="hub-wallet-folder-content" class="hidden px-3.5 pb-3.5 pt-2 space-y-3 border-t border-white/10 bg-black/25">
-                        <div class="bg-[#0b1633] p-3 rounded-xl border border-amber-500/30 space-y-2">
-                            <div class="flex items-center justify-between">
-                                <div class="text-[11px] text-blue-200 font-bold">የእርስዎ ሂሳብ (Shared Wallet)</div>
-                                <span class="text-[9px] text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold">ሁሉም ጨዋታዎች ይጋሩታል</span>
-                            </div>
-                            <div class="text-2xl font-black text-amber-400 font-mono" id="hub-wallet-balance">0.00 ብር</div>
-                            <div class="text-[10px] text-amber-200/80">⚠️ ዲፖዚት ቢያንስ 20 ብር፣ ዊዝድሮዋል ቢያንስ 100 ብር ነው።</div>
-                            <div class="flex gap-2 pt-1">
-                                <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-bold shadow cursor-pointer">ገንዘብ አስገባ (Deposit)</button>
-                                <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold border border-white/10 shadow cursor-pointer">ገንዘብ አውጣ (Withdraw)</button>
-                            </div>
-                        </div>
-
-                        <div class="bg-[#0b1633] p-3 rounded-xl border border-amber-500/30 space-y-2">
-                            <div class="flex justify-between items-center border-b border-white/10 pb-1.5">
-                                <h3 class="text-xs font-bold text-amber-400">📜 የሂሳብ እንቅስቃሴ ታሪክ (Shared History)</h3>
-                                <span class="text-[9px] text-gray-400">ገቢ / ወጪ</span>
-                            </div>
-                            <div id="transaction-history-list" class="space-y-1.5 max-h-40 overflow-y-auto custom-scroll text-[10px]">
-                                <div class="text-center text-gray-500 py-3">ምንም የሂሳብ ታሪክ የለም</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 🎁 ሪፈራል እና ሼር ማድረጊያ ቦክስ -->
-                <div class="bg-[#0d1b3e] border border-amber-500/30 rounded-2xl p-3 space-y-2 shadow-xl z-10">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-base">🎁</span>
-                        <h3 class="text-xs font-extrabold text-amber-400">ጓደኛ ይጋብዙ፣ 5 ብር ይሸለሙ!</h3>
-                    </div>
-                    <p class="text-[10px] text-gray-300 leading-relaxed">
-                        ከታች ያለውን የሼር ቁልፍ በመጫን ጓደኞችዎ ወይም ግሩፖች ውስጥ በቀጥታ ሼር በማድረግ ይጋብዙ!
-                    </p>
-                    
-                    <div class="flex gap-1.5 pt-1">
-                        <input type="text" id="refLinkInput" readonly class="flex-1 bg-black/60 border border-white/10 rounded-lg px-2 py-1.5 text-[10px] text-amber-300 font-mono" value="ሊንኩ በመጫን ላይ...">
-                        <button onclick="shareRefLink()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg text-[10px] shadow flex items-center gap-1 cursor-pointer">
-                            <span>ሼር 🚀</span>
-                        </button>
-                        <button onclick="copyRefLink()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow cursor-pointer" title="ሊንክ ኮፒ አድርግ">
-                            <span>ኮፒ 📋</span>
-                        </button>
-                    </div>
-                    
-                    <div class="flex justify-between items-center text-[10px] pt-1 border-t border-white/10 text-gray-300">
-                        <span>ጠቅላላ የተገኘ የሪፈራል ቦነስ:</span>
-                        <span id="totalRefEarnings" class="text-amber-400 font-black font-mono">0.00 ብር</span>
-                    </div>
                 </div>
             </div>
 
@@ -717,7 +663,7 @@
                     <div class="bg-blue-950/40 p-2.5 rounded-xl border border-amber-500/30 space-y-2">
                         <h3 class="font-bold text-amber-300 text-xs">💳 1. ገንዘብ ገቢ የማድረጊያ መመሪያ (Deposit Rule)</h3>
                         <div class="text-gray-300 space-y-1.5 text-[11px]">
-                            <p><b>1ኛ ደረጃ:</b> በመጀመሪያ በሎቢው (Lobby) ዋሌት ላይ የሚታየውን የቴሌብር ስልክ ቁጥር አንድ ጊዜ ሲጫኑት ራሱ ኮፒ (Copy) ያደረጋሉ። በመቀጠል ገቢ ያደርጋሉ።</p>
+                            <p><b>1ኛ ደረጃ:</b> በመጀመሪያ በዋሌት ላይ የሚታየውን የቴሌብር ስልክ ቁጥር አንድ ጊዜ ሲጫኑት ራሱ ኮፒ (Copy) ያደረጋሉ። በመቀጠል ገቢ ያደርጋሉ።</p>
                             <p><b>2ኛ ደረጃ:</b> ገንዘቡን ከላኩ በኋላ በቴሌብር ወይም በባንክ በኩል የሚደርሰውን የጽሁፍ መልእክት (SMS) ደረሰኝ ሙሉውን ኮፒ (Copy) አድርገው፤ ያስተላለፉትን የብር መጠን ጽፈው እና ደረሰኙን ፔስት (Paste) በማድረግ "ጥያቄ ላክ" የሚለውን ሲጫኑ ገንዘቡ ወዲያውኑ ገቢ ይሆናል (ዝቅተኛው የዲፖዚት ገደብ 20 ብር ነው።)</p>
                         </div>
                     </div>
@@ -848,6 +794,67 @@
             </div>
         </div>
 
+        <!-- HUB WALLET MODAL (CONTAINS BALANCE, DEPOSIT/WITHDRAW, HISTORY & INVITE/REFERRAL) -->
+        <div id="hub-wallet-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-40 flex items-center justify-center p-3">
+            <div class="bg-[#0e1b38] border border-amber-500/45 rounded-2xl p-3.5 w-full max-w-sm max-h-[90vh] overflow-y-auto custom-scroll space-y-3 text-xs shadow-2xl">
+                <div class="flex justify-between items-center border-b border-white/10 pb-2">
+                    <h2 class="text-sm font-black text-amber-400">💰 ዋሌት / ሂሳብ</h2>
+                    <button onclick="closeHubWalletModal()" class="text-xs bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg font-bold cursor-pointer">ዝጋ ✕</button>
+                </div>
+
+                <!-- Balance & Deposit/Withdraw -->
+                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] p-3 rounded-xl border border-amber-500/30 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="text-[11px] text-blue-200 font-bold">የእርስዎ ሂሳብ (Shared Wallet)</div>
+                        <span class="text-[9px] text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold">ሁሉም ጨዋታዎች ይጋሩታል</span>
+                    </div>
+                    <div class="text-2xl font-black text-amber-400 font-mono" id="hub-wallet-balance">0.00 ብር</div>
+                    <div class="text-[10px] text-amber-200/80">⚠️ ዲፖዚት ቢያንስ 20 ብር፣ ዊዝድሮዋል ቢያንስ 100 ብር ነው።</div>
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-bold shadow cursor-pointer">ገንዘብ አስገባ (Deposit)</button>
+                        <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold border border-white/10 shadow cursor-pointer">ገንዘብ አውጣ (Withdraw)</button>
+                    </div>
+                </div>
+
+                <!-- Transaction History -->
+                <div class="bg-[#0b1633] p-3 rounded-xl border border-amber-500/30 space-y-2">
+                    <div class="flex justify-between items-center border-b border-white/10 pb-1.5">
+                        <h3 class="text-xs font-bold text-amber-400">📜 የሂሳብ እንቅስቃሴ ታሪክ (History)</h3>
+                        <span class="text-[9px] text-gray-400">ገቢ / ወጪ</span>
+                    </div>
+                    <div id="transaction-history-list" class="space-y-1.5 max-h-36 overflow-y-auto custom-scroll text-[10px]">
+                        <div class="text-center text-gray-500 py-3">ምንም የሂሳብ ታሪክ የለም</div>
+                    </div>
+                </div>
+
+                <!-- Invite / Referral Box -->
+                <div class="bg-[#0d1b3e] border border-amber-500/30 rounded-xl p-3 space-y-2 shadow-xl">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-base">🎁</span>
+                        <h3 class="text-xs font-extrabold text-amber-400">ጓደኛ ይጋብዙ፣ 5 ብር ይሸለሙ!</h3>
+                    </div>
+                    <p class="text-[10px] text-gray-300 leading-relaxed">
+                        ከታች ያለውን የሼር ቁልፍ በመጫን ጓደኞችዎ ወይም ግሩፖች ውስጥ በቀጥታ ሼር በማድረግ ይጋብዙ!
+                    </p>
+                    
+                    <div class="flex gap-1.5 pt-1">
+                        <input type="text" id="refLinkInput" readonly class="flex-1 bg-black/60 border border-white/10 rounded-lg px-2 py-1.5 text-[10px] text-amber-300 font-mono" value="ሊንኩ በመጫን ላይ...">
+                        <button onclick="shareRefLink()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg text-[10px] shadow flex items-center gap-1 cursor-pointer">
+                            <span>ሼር 🚀</span>
+                        </button>
+                        <button onclick="copyRefLink()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow cursor-pointer" title="ሊንክ ኮፒ አድርግ">
+                            <span>ኮፒ 📋</span>
+                        </button>
+                    </div>
+                    
+                    <div class="flex justify-between items-center text-[10px] pt-1 border-t border-white/10 text-gray-300">
+                        <span>ጠቅላላ የተገኘ የሪፈራል ቦነስ:</span>
+                        <span id="totalRefEarnings" class="text-amber-400 font-black font-mono">0.00 ብር</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- WINNING MODAL -->
         <div id="winner-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-2">
             <div class="bg-[#0e1b38] border border-amber-500/50 rounded-2xl p-3 w-full max-w-[320px] space-y-2 shadow-2xl text-center relative">
@@ -869,7 +876,7 @@
         </div>
 
         <!-- DEPOSIT MODAL -->
-        <div id="deposit-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-40 flex items-center justify-center p-4">
+        <div id="deposit-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
             <div class="bg-[#0e1b38] border border-amber-500/40 rounded-2xl p-4 w-full max-w-xs space-y-3 text-xs overflow-y-auto max-h-[90vh]">
                 
                 <div class="space-y-2">
@@ -912,7 +919,7 @@
         </div>
 
         <!-- WITHDRAW MODAL -->
-        <div id="withdraw-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-40 flex items-center justify-center p-4">
+        <div id="withdraw-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
             <div class="bg-[#0e1b38] border border-amber-500/40 rounded-2xl p-4 w-full max-w-xs space-y-3 text-xs">
                 <input type="text" id="withdraw-phone-input" placeholder="የሂሳብ/ስልክ ቁጥር (Account)" class="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white">
                 <input type="number" id="withdraw-amount-input" placeholder="የብር መጠን (ከ 100 በላይ)" class="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white">
@@ -952,7 +959,6 @@
         let currentGamePhase = 'waiting';
         let activeRoundId = null;
         let isGameLoading = false;
-        let isHubWalletFolderOpen = false;
 
         let wasHiddenDuringRound = false;
         let hiddenPhaseSnapshot = 'waiting';
@@ -1005,16 +1011,16 @@
             try { transactionHistory = JSON.parse(localStorage.getItem(userHistoryKey)) || []; } catch(e) { transactionHistory = []; }
         }
 
-        function toggleHubWalletFolder() {
-            isHubWalletFolderOpen = !isHubWalletFolderOpen;
-            const contentEl = document.getElementById('hub-wallet-folder-content');
-            const arrowEl = document.getElementById('hub-wallet-folder-arrow');
-            if (contentEl) {
-                contentEl.classList.toggle('hidden', !isHubWalletFolderOpen);
-            }
-            if (arrowEl) {
-                arrowEl.innerText = isHubWalletFolderOpen ? "ዝጋ ▲" : "ክፈት ▼";
-            }
+        function openHubWalletModal() {
+            updateWalletUI();
+            renderHistoryUI();
+            const modal = document.getElementById('hub-wallet-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeHubWalletModal() {
+            const modal = document.getElementById('hub-wallet-modal');
+            if (modal) modal.classList.add('hidden');
         }
 
         /* =====================================================================
@@ -2158,9 +2164,9 @@
         function updateWalletUI() {
             const formatted = Number(walletBalance || 0).toFixed(2);
             const hubBalEl = document.getElementById('hub-wallet-balance');
-            const summaryEl = document.getElementById('hub-wallet-summary-preview');
+            const btnBalEl = document.getElementById('hub-wallet-btn-balance');
             if (hubBalEl) hubBalEl.innerText = formatted + " ብር";
-            if (summaryEl) summaryEl.innerText = `ቀሪ ሂሳብ: ${formatted} ብር • ሂስትሪ & ተቀማጭ`;
+            if (btnBalEl) btnBalEl.innerText = formatted + " ብር";
             localStorage.setItem(userLocalStorageKey, formatted);
         }
 
