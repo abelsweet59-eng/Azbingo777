@@ -27,9 +27,9 @@
                 border-color: rgba(255, 255, 255, 0.6);
             }
             50% { 
-                transform: scale(1.06); 
+                transform: scale(1.05); 
                 background: linear-gradient(to right, #fbbf24, #ef4444);
-                box-shadow: 0 0 25px rgba(239, 68, 68, 0.9), 0 0 40px rgba(245, 158, 11, 1), inset 0 0 12px rgba(255, 255, 255, 0.8);
+                box-shadow: 0 0 22px rgba(239, 68, 68, 0.9), 0 0 35px rgba(245, 158, 11, 1), inset 0 0 12px rgba(255, 255, 255, 0.8);
                 border-color: #ffffff;
             }
         }
@@ -63,6 +63,14 @@
         }
         .countdown-anim { animation: countdownPop 0.8s ease-in-out; }
 
+        @keyframes spinRing {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .game-loader-ring {
+            animation: spinRing 0.95s linear infinite;
+        }
+
         .az-ludo-hub-logo-box {
             border-radius: 12px;
             overflow: hidden;
@@ -80,6 +88,23 @@
 <body class="min-h-screen flex justify-center items-center sm:p-2">
 
     <div class="w-full max-w-[430px] h-screen sm:h-[850px] bg-gradient-to-b from-[#0a1128] via-[#0d1b3e] to-[#040814] flex flex-col justify-between shadow-2xl sm:rounded-2xl border border-amber-500/30 overflow-hidden relative">
+
+        <!-- 3.5s GAME LOADING OVERLAY -->
+        <div id="game-loading-overlay" class="hidden absolute inset-0 bg-[#050b1d]/95 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <div class="relative w-20 h-20 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-4 border-amber-500/20 border-t-amber-400 game-loader-ring"></div>
+                <div class="w-14 h-14 rounded-full bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-2xl pulse-ball">
+                    🎮
+                </div>
+            </div>
+            <div class="space-y-1">
+                <div id="loading-game-title" class="text-base font-black text-amber-300 tracking-wide">ጨዋታው በመጫን ላይ...</div>
+                <div id="loading-game-sub" class="text-xs text-gray-300">እባክዎ ትንሽ ይጠብቁ (3.5s)</div>
+            </div>
+            <div class="w-48 h-2 bg-white/10 rounded-full overflow-hidden border border-amber-500/30">
+                <div id="loading-progress-bar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300 transition-all duration-300"></div>
+            </div>
+        </div>
 
         <!-- Top Header -->
         <header class="flex justify-between items-center px-3 py-2 bg-black/40 border-b border-amber-500/20 backdrop-blur-md z-20">
@@ -119,7 +144,7 @@
         <!-- TABS CONTAINER -->
         <div id="tab-container" class="flex-1 overflow-hidden relative flex flex-col">
             
-            <!-- VIEW 0: GAMES HUB (MAIN LOBBY) -->
+            <!-- VIEW 0: GAMES HUB (MAIN LOBBY WITH SHARED WALLET & HISTORY) -->
             <div id="view-hub" class="tab-content flex-1 flex flex-col p-4 space-y-4 overflow-y-auto custom-scroll relative">
                 <div class="absolute -top-10 -left-10 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
                 <div class="absolute top-1/2 -right-10 w-48 h-48 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
@@ -203,7 +228,6 @@
                             <div class="text-[10px] font-bold text-amber-300/90 leading-tight">ኤዜድ ሉዶ</div>
                         </div>
 
-                        <!-- AZ LUDO Lobby Logo (Final HTML + CSS + SVG Code) -->
                         <div class="relative py-1.5 flex flex-col items-center justify-center z-10" id="azLudoLobbyLogo">
                             <div class="az-ludo-hub-logo-box w-full">
                                 <svg class="az-ludo-hub-logo-svg" viewBox="0 0 380 250" width="100%" height="auto" role="img" aria-label="AZ LUDO Logo">
@@ -213,209 +237,158 @@
                                             <stop offset="55%" stop-color="#0d2547" />
                                             <stop offset="100%" stop-color="#061224" />
                                         </radialGradient>
-
                                         <radialGradient id="azFloorGlow" cx="50%" cy="50%" r="50%">
                                             <stop offset="0%" stop-color="#000000" stop-opacity="0.72" />
                                             <stop offset="70%" stop-color="#000000" stop-opacity="0.25" />
                                             <stop offset="100%" stop-color="#000000" stop-opacity="0" />
                                         </radialGradient>
-
                                         <linearGradient id="azCrownGold" x1="15%" y1="0%" x2="85%" y2="100%">
                                             <stop offset="0%" stop-color="#fff7b2" />
                                             <stop offset="28%" stop-color="#ffd02f" />
                                             <stop offset="68%" stop-color="#e68a00" />
                                             <stop offset="100%" stop-color="#995200" />
                                         </linearGradient>
-
                                         <radialGradient id="azBallBlue" cx="32%" cy="24%" r="72%">
                                             <stop offset="0%" stop-color="#7dd3fc" />
                                             <stop offset="45%" stop-color="#0284c7" />
                                             <stop offset="100%" stop-color="#082f49" />
                                         </radialGradient>
-
                                         <radialGradient id="azBallRed" cx="32%" cy="24%" r="72%">
                                             <stop offset="0%" stop-color="#fca5a5" />
                                             <stop offset="45%" stop-color="#dc2626" />
                                             <stop offset="100%" stop-color="#450a0a" />
                                         </radialGradient>
-
                                         <radialGradient id="azBallGreen" cx="32%" cy="24%" r="72%">
                                             <stop offset="0%" stop-color="#86efac" />
                                             <stop offset="45%" stop-color="#16a34a" />
                                             <stop offset="100%" stop-color="#052e16" />
                                         </radialGradient>
-
                                         <radialGradient id="azBallYellow" cx="32%" cy="24%" r="72%">
                                             <stop offset="0%" stop-color="#fde047" />
                                             <stop offset="45%" stop-color="#eab308" />
                                             <stop offset="100%" stop-color="#422006" />
                                         </radialGradient>
-
                                         <linearGradient id="azDieTop" x1="0%" y1="0%" x2="100%" y2="100%">
                                             <stop offset="0%" stop-color="#ffffff" />
                                             <stop offset="100%" stop-color="#f1f5f9" />
                                         </linearGradient>
-
                                         <linearGradient id="azDieLeft" x1="0%" y1="0%" x2="100%" y2="100%">
                                             <stop offset="0%" stop-color="#e2e8f0" />
                                             <stop offset="100%" stop-color="#cbd5e1" />
                                         </linearGradient>
-
                                         <linearGradient id="azDieRight" x1="0%" y1="0%" x2="100%" y2="100%">
                                             <stop offset="0%" stop-color="#cbd5e1" />
                                             <stop offset="100%" stop-color="#94a3b8" />
                                         </linearGradient>
-
                                         <radialGradient id="azPawnBlue" cx="32%" cy="22%" r="72%">
                                             <stop offset="0%" stop-color="#93c5fd" />
                                             <stop offset="50%" stop-color="#2563eb" />
                                             <stop offset="100%" stop-color="#172554" />
                                         </radialGradient>
-
                                         <radialGradient id="azPawnRed" cx="32%" cy="22%" r="72%">
                                             <stop offset="0%" stop-color="#fca5a5" />
                                             <stop offset="50%" stop-color="#dc2626" />
                                             <stop offset="100%" stop-color="#450a0a" />
                                         </radialGradient>
-
                                         <radialGradient id="azPawnGreen" cx="32%" cy="22%" r="72%">
                                             <stop offset="0%" stop-color="#86efac" />
                                             <stop offset="50%" stop-color="#16a34a" />
                                             <stop offset="100%" stop-color="#052e16" />
                                         </radialGradient>
-
                                         <radialGradient id="azPawnYellow" cx="32%" cy="22%" r="72%">
                                             <stop offset="0%" stop-color="#fde047" />
                                             <stop offset="50%" stop-color="#eab308" />
                                             <stop offset="100%" stop-color="#422006" />
                                         </radialGradient>
-
                                         <filter id="azDropShadow" x="-20%" y="-20%" width="140%" height="145%">
                                             <feDropShadow dx="0" dy="7" stdDeviation="5.5" flood-color="#01060f" flood-opacity="0.65" />
                                         </filter>
                                     </defs>
-
-                                    <!-- Background -->
                                     <rect x="0" y="0" width="380" height="250" rx="20" fill="url(#azBgGrad)" />
                                     <ellipse cx="190" cy="192" rx="142" ry="22" fill="url(#azFloorGlow)" />
-
-                                    <!-- AZ LUDO Top Brand Label -->
                                     <g transform="translate(215, 22)" filter="url(#azDropShadow)">
                                         <rect x="0" y="0" width="118" height="28" rx="14" fill="#132b4f" stroke="#ffd54f" stroke-width="1.6" />
-                                        <text x="59" y="19" text-anchor="middle" fill="#ffe082"
-                                              font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="2">
-                                            AZ LUDO
-                                        </text>
+                                        <text x="59" y="19" text-anchor="middle" fill="#ffe082" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="2">AZ LUDO</text>
                                     </g>
-
-                                    <!-- Golden Crown -->
                                     <g transform="translate(96, 10)" filter="url(#azDropShadow)">
-                                        <path d="M14 36 L5 10 L30 22 L48 4 L66 22 L91 10 L82 36 Z"
-                                              fill="url(#azCrownGold)" stroke="#451a03" stroke-width="2.2" stroke-linejoin="round" />
-                                        <rect x="15" y="34" width="66" height="7.5" rx="3.8"
-                                              fill="url(#azCrownGold)" stroke="#451a03" stroke-width="2" />
+                                        <path d="M14 36 L5 10 L30 22 L48 4 L66 22 L91 10 L82 36 Z" fill="url(#azCrownGold)" stroke="#451a03" stroke-width="2.2" stroke-linejoin="round" />
+                                        <rect x="15" y="34" width="66" height="7.5" rx="3.8" fill="url(#azCrownGold)" stroke="#451a03" stroke-width="2" />
                                         <circle cx="48" cy="23" r="4.5" fill="#dc2626" stroke="#fff" stroke-width="1.1" />
                                         <circle cx="28" cy="27.5" r="3.2" fill="#2563eb" stroke="#fff" stroke-width="1" />
                                         <circle cx="68" cy="27.5" r="3.2" fill="#16a34a" stroke="#fff" stroke-width="1" />
                                     </g>
-
-                                    <!-- Glossy LUDO Circular Letter Badges -->
                                     <g transform="translate(76, 48)" filter="url(#azDropShadow)">
                                         <circle cx="28" cy="26" r="24" fill="#ffffff" />
                                         <circle cx="28" cy="26" r="21" fill="url(#azBallBlue)" />
-                                        <text x="28" y="35" text-anchor="middle" fill="#ffffff"
-                                              font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">L</text>
-
+                                        <text x="28" y="35" text-anchor="middle" fill="#ffffff" font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">L</text>
                                         <circle cx="82" cy="26" r="24" fill="#ffffff" />
                                         <circle cx="82" cy="26" r="21" fill="url(#azBallRed)" />
-                                        <text x="82" y="35" text-anchor="middle" fill="#ffffff"
-                                              font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">U</text>
-
+                                        <text x="82" y="35" text-anchor="middle" fill="#ffffff" font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">U</text>
                                         <circle cx="136" cy="26" r="24" fill="#ffffff" />
                                         <circle cx="136" cy="26" r="21" fill="url(#azBallGreen)" />
-                                        <text x="136" y="35" text-anchor="middle" fill="#ffffff"
-                                              font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">D</text>
-
+                                        <text x="136" y="35" text-anchor="middle" fill="#ffffff" font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">D</text>
                                         <circle cx="190" cy="26" r="24" fill="#ffffff" />
                                         <circle cx="190" cy="26" r="21" fill="url(#azBallYellow)" />
-                                        <text x="190" y="35" text-anchor="middle" fill="#ffffff"
-                                              font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">O</text>
+                                        <text x="190" y="35" text-anchor="middle" fill="#ffffff" font-family="'Arial Black', Impact, sans-serif" font-size="25" font-weight="900">O</text>
                                     </g>
-
-                                    <!-- 3D Ludo Board -->
                                     <g transform="translate(96, 110) skewX(-14)" filter="url(#azDropShadow)">
                                         <rect x="0" y="5" width="188" height="84" rx="10" fill="#0f172a" />
                                         <rect x="0" y="0" width="188" height="82" rx="10" fill="#f8fafc" stroke="#1e293b" stroke-width="2.2" />
-
                                         <rect x="4" y="4" width="72" height="32" rx="4" fill="#dc2626" />
                                         <rect x="13" y="9" width="54" height="22" rx="3" fill="#ffffff" />
                                         <circle cx="27" cy="15.5" r="3" fill="#1e293b" />
                                         <circle cx="53" cy="15.5" r="3" fill="#1e293b" />
                                         <circle cx="27" cy="24.5" r="3" fill="#1e293b" />
                                         <circle cx="53" cy="24.5" r="3" fill="#1e293b" />
-
                                         <rect x="112" y="4" width="72" height="32" rx="4" fill="#16a34a" />
                                         <rect x="121" y="9" width="54" height="22" rx="3" fill="#ffffff" />
                                         <circle cx="135" cy="15.5" r="3" fill="#1e293b" />
                                         <circle cx="161" cy="15.5" r="3" fill="#1e293b" />
                                         <circle cx="135" cy="24.5" r="3" fill="#1e293b" />
                                         <circle cx="161" cy="24.5" r="3" fill="#1e293b" />
-
                                         <rect x="4" y="46" width="72" height="32" rx="4" fill="#2563eb" />
                                         <rect x="13" y="51" width="54" height="22" rx="3" fill="#ffffff" />
                                         <circle cx="27" cy="57.5" r="3" fill="#1e293b" />
                                         <circle cx="53" cy="57.5" r="3" fill="#1e293b" />
                                         <circle cx="27" cy="66.5" r="3" fill="#1e293b" />
                                         <circle cx="53" cy="66.5" r="3" fill="#1e293b" />
-
                                         <rect x="112" y="46" width="72" height="32" rx="4" fill="#eab308" />
                                         <rect x="121" y="51" width="54" height="22" rx="3" fill="#ffffff" />
                                         <circle cx="135" cy="57.5" r="3" fill="#1e293b" />
                                         <circle cx="161" cy="57.5" r="3" fill="#1e293b" />
                                         <circle cx="135" cy="66.5" r="3" fill="#1e293b" />
                                         <circle cx="161" cy="66.5" r="3" fill="#1e293b" />
-
                                         <rect x="76" y="4" width="36" height="74" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
                                         <rect x="4" y="36" width="180" height="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
                                         <polygon points="94,36 112,41 94,46 76,41" fill="#f59e0b" stroke="#1e293b" stroke-width="1.2" />
                                     </g>
-
-                                    <!-- Pawns -->
                                     <g transform="translate(68, 114)" filter="url(#azDropShadow)">
                                         <path d="M13 24 C4 24 2 38 2 43 L24 43 C24 38 22 24 13 24 Z" fill="url(#azPawnRed)" stroke="#ffffff" stroke-width="1.3" />
                                         <circle cx="13" cy="14" r="7.5" fill="url(#azPawnRed)" stroke="#ffffff" stroke-width="1.3" />
                                     </g>
-
                                     <g transform="translate(24, 140)" filter="url(#azDropShadow)">
                                         <path d="M18 32 C6 32 2 50 2 56 L34 56 C34 50 30 32 18 32 Z" fill="url(#azPawnBlue)" stroke="#ffffff" stroke-width="1.5" />
                                         <circle cx="18" cy="19" r="10.5" fill="url(#azPawnBlue)" stroke="#ffffff" stroke-width="1.5" />
                                     </g>
-
                                     <g transform="translate(284, 114)" filter="url(#azDropShadow)">
                                         <path d="M13 24 C4 24 2 38 2 43 L24 43 C24 38 22 24 13 24 Z" fill="url(#azPawnGreen)" stroke="#ffffff" stroke-width="1.3" />
                                         <circle cx="13" cy="14" r="7.5" fill="url(#azPawnGreen)" stroke="#ffffff" stroke-width="1.3" />
                                     </g>
-
                                     <g transform="translate(318, 140)" filter="url(#azDropShadow)">
                                         <path d="M18 32 C6 32 2 50 2 56 L34 56 C34 50 30 32 18 32 Z" fill="url(#azPawnYellow)" stroke="#ffffff" stroke-width="1.5" />
                                         <circle cx="18" cy="19" r="10.5" fill="url(#azPawnYellow)" stroke="#ffffff" stroke-width="1.5" />
                                     </g>
-
-                                    <!-- 3D White Die -->
                                     <g transform="translate(190, 142)" filter="url(#azDropShadow)">
                                         <polygon points="0,-24 22,-13 0,-2 -22,-13" fill="url(#azDieTop)" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" />
                                         <polygon points="-22,-13 0,-2 0,22 -22,11" fill="url(#azDieLeft)" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" />
                                         <polygon points="0,-2 22,-13 22,11 0,22" fill="url(#azDieRight)" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" />
-
                                         <circle cx="0" cy="-18" r="2.1" fill="#111827" />
                                         <circle cx="-9" cy="-13" r="2.1" fill="#111827" />
                                         <circle cx="9" cy="-13" r="2.1" fill="#111827" />
                                         <circle cx="0" cy="-8" r="2.1" fill="#111827" />
-
                                         <circle cx="-15" cy="-4" r="2.1" fill="#111827" />
                                         <circle cx="-11" cy="5" r="2.1" fill="#111827" />
                                         <circle cx="-7" cy="14" r="2.1" fill="#111827" />
-
                                         <circle cx="8" cy="3" r="2.2" fill="#111827" />
                                         <circle cx="14" cy="12" r="2.2" fill="#111827" />
                                     </g>
@@ -457,34 +430,17 @@
                                             <stop offset="100%" stop-color="#8e0000"/>
                                         </linearGradient>
                                     </defs>
-
-                                    <!-- Cabinet Frame -->
-                                    <rect x="28" y="14" width="184" height="96" rx="14"
-                                          fill="url(#azSlotCabinet)" stroke="url(#azSlotGold)" stroke-width="3.5"/>
-
-                                    <!-- 3 Slot Reel Windows -->
+                                    <rect x="28" y="14" width="184" height="96" rx="14" fill="url(#azSlotCabinet)" stroke="url(#azSlotGold)" stroke-width="3.5"/>
                                     <rect x="40" y="26" width="48" height="72" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
                                     <rect x="96" y="26" width="48" height="72" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
                                     <rect x="152" y="26" width="48" height="72" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
-
-                                    <!-- Reel 1: Cherry -->
                                     <circle cx="58" cy="68" r="10" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
                                     <circle cx="74" cy="68" r="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
                                     <path d="M58 58 Q64 40 75 36 Q71 48 74 58" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"/>
-
-                                    <!-- Reel 2: Red 777 -->
-                                    <path d="M105 38 H135 L119 84 H108 L123 48 H105 Z"
-                                          fill="url(#azSlotRed7)" stroke="#facc15" stroke-width="2.2" stroke-linejoin="round"/>
-
-                                    <!-- Reel 3: Star -->
-                                    <polygon points="176,36 181,52 198,53 185,63 189,80 176,70 163,80 167,63 154,53 171,52"
-                                             fill="#facc15" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
-
-                                    <!-- Bottom Badge -->
-                                    <rect x="64" y="100" width="112" height="22" rx="11"
-                                          fill="url(#azSlotGold)" stroke="#ffffff" stroke-width="1.5"/>
-                                    <text x="120" y="115" text-anchor="middle" fill="#1a0800"
-                                          font-size="11" font-weight="900" font-family="sans-serif">AZ HIT SLOT</text>
+                                    <path d="M105 38 H135 L119 84 H108 L123 48 H105 Z" fill="url(#azSlotRed7)" stroke="#facc15" stroke-width="2.2" stroke-linejoin="round"/>
+                                    <polygon points="176,36 181,52 198,53 185,63 189,80 176,70 163,80 167,63 154,53 171,52" fill="#facc15" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+                                    <rect x="64" y="100" width="112" height="22" rx="11" fill="url(#azSlotGold)" stroke="#ffffff" stroke-width="1.5"/>
+                                    <text x="120" y="115" text-anchor="middle" fill="#1a0800" font-size="11" font-weight="900" font-family="sans-serif">AZ HIT SLOT</text>
                                 </svg>
                             </div>
                         </div>
@@ -495,9 +451,54 @@
                     </div>
                 </div>
 
-                <div class="bg-blue-950/50 border border-amber-500/30 rounded-2xl p-3 text-center space-y-1 mt-auto z-10 shadow-lg">
-                    <div class="text-[10px] text-gray-300">አጠቃላይ ቀሪ ሂሳብዎ (Central Wallet):</div>
-                    <div class="text-xl font-black text-amber-400 font-mono" id="hub-wallet-balance">0.00 ብር</div>
+                <!-- SHARED CENTRAL WALLET & HISTORY SECTION IN LOBBY -->
+                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] p-3.5 rounded-2xl border border-amber-500/40 shadow-xl space-y-2.5 z-10">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs text-blue-200 font-bold">💰 የእርስዎ ሂሳብ (Shared Wallet)</div>
+                        <span class="text-[9px] text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold">ሁሉም ጨዋታዎች ይጋሩታል</span>
+                    </div>
+                    <div class="text-2xl font-black text-amber-400 font-mono" id="hub-wallet-balance">0.00 ብር</div>
+                    <div class="text-[10px] text-amber-200/80">⚠️ ዲፖዚት ቢያንስ 20 ብር፣ ዊዝድሮዋል ቢያንስ 100 ብር ነው።</div>
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-bold shadow cursor-pointer">ገንዘብ አስገባ (Deposit)</button>
+                        <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold border border-white/10 shadow cursor-pointer">ገንዘብ አውጣ (Withdraw)</button>
+                    </div>
+                </div>
+
+                <div class="bg-[#0b1633] p-3 rounded-2xl border border-amber-500/30 space-y-2 z-10">
+                    <div class="flex justify-between items-center border-b border-white/10 pb-1.5">
+                        <h3 class="text-xs font-bold text-amber-400">📜 የሂሳብ እንቅስቃሴ ታሪክ (Shared History)</h3>
+                        <span class="text-[9px] text-gray-400">ገቢ / ወጪ</span>
+                    </div>
+                    <div id="transaction-history-list" class="space-y-1.5 max-h-40 overflow-y-auto custom-scroll text-[10px]">
+                        <div class="text-center text-gray-500 py-3">ምንም የሂሳብ ታሪክ የለም</div>
+                    </div>
+                </div>
+
+                <!-- 🎁 ሪፈራል እና ሼር ማድረጊያ ቦክስ -->
+                <div class="bg-[#0d1b3e] border border-amber-500/30 rounded-2xl p-3 space-y-2 shadow-xl z-10">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-base">🎁</span>
+                        <h3 class="text-xs font-extrabold text-amber-400">ጓደኛ ይጋብዙ፣ 5 ብር ይሸለሙ!</h3>
+                    </div>
+                    <p class="text-[10px] text-gray-300 leading-relaxed">
+                        ከታች ያለውን የሼር ቁልፍ በመጫን ጓደኞችዎ ወይም ግሩፖች ውስጥ በቀጥታ ሼር በማድረግ ይጋብዙ!
+                    </p>
+                    
+                    <div class="flex gap-1.5 pt-1">
+                        <input type="text" id="refLinkInput" readonly class="flex-1 bg-black/60 border border-white/10 rounded-lg px-2 py-1.5 text-[10px] text-amber-300 font-mono" value="ሊንኩ በመጫን ላይ...">
+                        <button onclick="shareRefLink()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg text-[10px] shadow flex items-center gap-1 cursor-pointer">
+                            <span>ሼር 🚀</span>
+                        </button>
+                        <button onclick="copyRefLink()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow cursor-pointer" title="ሊንክ ኮፒ አድርግ">
+                            <span>ኮፒ 📋</span>
+                        </button>
+                    </div>
+                    
+                    <div class="flex justify-between items-center text-[10px] pt-1 border-t border-white/10 text-gray-300">
+                        <span>ጠቅላላ የተገኘ የሪፈራል ቦነስ:</span>
+                        <span id="totalRefEarnings" class="text-amber-400 font-black font-mono">0.00 ብር</span>
+                    </div>
                 </div>
             </div>
 
@@ -625,56 +626,7 @@
                 </div>
             </div>
 
-            <!-- TAB 2: WALLET -->
-            <div id="tab-wallet" class="tab-content hidden flex-1 p-3 space-y-3 overflow-y-auto custom-scroll">
-                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] p-4 rounded-2xl border border-amber-500/40 shadow-xl space-y-3">
-                    <div class="text-xs text-blue-200">የእርስዎ ሂሳብ (Balance)</div>
-                    <div class="text-3xl font-black text-amber-400 font-mono" id="wallet-balance">0.00 <span class="text-sm text-white">ብር</span></div>
-                    <div class="text-[11px] text-amber-200/80">⚠️ ዲፖዚት ቢያንስ 20 ብር፣ ዊዝድሮዋል ቢያንስ 100 ብር ነው።</div>
-                    <div class="flex gap-2.5 pt-2">
-                        <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl text-xs font-bold shadow">ገንዘብ አስገባ (Deposit)</button>
-                        <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-xs font-bold border border-white/10 shadow">ገንዘብ አውጣ (Withdraw)</button>
-                    </div>
-                </div>
-
-                <div class="bg-[#0b1633] p-3 rounded-2xl border border-amber-500/30 space-y-2">
-                    <div class="flex justify-between items-center border-b border-white/10 pb-1.5">
-                        <h3 class="text-xs font-bold text-amber-400">📜 የሂሳብ እንቅስቃሴ ታሪክ (History)</h3>
-                        <span class="text-[9px] text-gray-400">ገቢ / ወጪ</span>
-                    </div>
-                    <div id="transaction-history-list" class="space-y-1.5 max-h-48 overflow-y-auto custom-scroll text-[10px]">
-                        <div class="text-center text-gray-500 py-3">ምንም የሂሳብ ታሪክ የለም</div>
-                    </div>
-                </div>
-
-                <!-- 🎁 ሪፈራል እና ሼር ማድረጊያ ቦክስ -->
-                <div class="bg-[#0d1b3e] border border-amber-500/30 rounded-2xl p-3 space-y-2 shadow-xl">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-base">🎁</span>
-                        <h3 class="text-xs font-extrabold text-amber-400">ጓደኛ ይጋብዙ፣ 5 ብር ይሸለሙ!</h3>
-                    </div>
-                    <p class="text-[10px] text-gray-300 leading-relaxed">
-                        ከታች ያለውን የሼር ቁልፍ በመጫን ጓደኞችዎ ወይም ግሩፖች ውስጥ በቀጥታ ሼር በማድረግ ይጋብዙ!
-                    </p>
-                    
-                    <div class="flex gap-1.5 pt-1">
-                        <input type="text" id="refLinkInput" readonly class="flex-1 bg-black/60 border border-white/10 rounded-lg px-2 py-1.5 text-[10px] text-amber-300 font-mono" value="ሊንኩ በመጫን ላይ...">
-                        <button onclick="shareRefLink()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg text-[10px] shadow flex items-center gap-1">
-                            <span>ሼር 🚀</span>
-                        </button>
-                        <button onclick="copyRefLink()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded-lg text-[10px] shadow" title="ሊንክ ኮፒ አድርግ">
-                            <span>ኮፒ 📋</span>
-                        </button>
-                    </div>
-                    
-                    <div class="flex justify-between items-center text-[10px] pt-1 border-t border-white/10 text-gray-300">
-                        <span>ጠቅላላ የተገኘ የሪፈራል ቦነስ:</span>
-                        <span id="totalRefEarnings" class="text-amber-400 font-black font-mono">0.00 ብር</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 3: GAME RULES -->
+            <!-- TAB 2: GAME RULES -->
             <div id="tab-rules" class="tab-content hidden flex-1 p-3 space-y-3 overflow-y-auto custom-scroll bg-[#0a1128] text-xs">
                 <div class="flex justify-between items-center border-b border-white/10 pb-2">
                     <h2 class="text-sm font-bold text-amber-400">📖 🎮 AZ Bingo - የጨዋታ እና የገንዘብ አጠቃቀም መመሪያ</h2>
@@ -748,8 +700,8 @@
                     <div class="bg-blue-950/40 p-2.5 rounded-xl border border-amber-500/30 space-y-2">
                         <h3 class="font-bold text-amber-300 text-xs">💳 1. ገንዘብ ገቢ የማድረጊያ መመሪያ (Deposit Rule)</h3>
                         <div class="text-gray-300 space-y-1.5 text-[11px]">
-                            <p><b>1ኛ ደረጃ:</b> በመጀመሪያ አፕሊኬሽኑ ላይ የሚታየውን የቴሌብር ስልክ ቁጥር አንድ ጊዜ ሲጫኑት ራሱ ኮፒ (Copy) ያደረጋሉ። በመቀጠል ገቢ ያደርጋሉ።</p>
-                            <p><b>2ኛ ደረጃ:</b> ገንዘቡን ከላኩ በኋላ በቴሌብር or Account በኩል የሚደርሰውን አጭር የጽሁፍ መልእክት (SMS) ደረሰኝ ሙሉውን ኮፒ (Copy) አድርገው፤ ያስተላለፉትን የብር መጠን ጽፈው እና ደረሰኙን ፔስት (Paste) በማድረግ "ጥያቄ ላክ" የሚለውን ሲጫኑ ገንዘቡ ወዲያውኑ ገቢ ይሆናል (ዝቅተኛው የዲፖዚት ገደብ 20 ብር ነው።)</p>
+                            <p><b>1ኛ ደረጃ:</b> በመጀመሪያ በሎቢው (Lobby) ዋሌት ላይ የሚታየውን የቴሌብር ስልክ ቁጥር አንድ ጊዜ ሲጫኑት ራሱ ኮፒ (Copy) ያደረጋሉ። በመቀጠል ገቢ ያደርጋሉ።</p>
+                            <p><b>2ኛ ደረጃ:</b> ገንዘቡን ከላኩ በኋላ በቴሌብር ወይም በባንክ በኩል የሚደርሰውን የጽሁፍ መልእክት (SMS) ደረሰኝ ሙሉውን ኮፒ (Copy) አድርገው፤ ያስተላለፉትን የብር መጠን ጽፈው እና ደረሰኙን ፔስት (Paste) በማድረግ "ጥያቄ ላክ" የሚለውን ሲጫኑ ገንዘቡ ወዲያውኑ ገቢ ይሆናል (ዝቅተኛው የዲፖዚት ገደብ 20 ብር ነው።)</p>
                         </div>
                     </div>
 
@@ -757,13 +709,13 @@
                         <h3 class="font-bold text-amber-300 text-xs">2. 🏧 ገንዘብ የማወጫ መመሪያ (Withdraw Rule)</h3>
                         <div class="text-gray-300 space-y-1.5 text-[11px]">
                             <p><b>1ኛ ደረጃ:</b> ገንዘቡን መቀበል የሚፈልጉበትን ትክክለኛ Account ቁጥር ያስገቡ።</p>
-                            <p><b>2ኛ ደረጃ:</b> ማውጣት የሚፈልጉበትን Account እና ስም የብር መጠን መርጠው/አስገብተው "ማውጫ ላክ" የሚለውን ሲጫኑ ወጪው ይደረጋል (ዝቅተኛው የዊዝድሮዋል ገደብ 100 ብር ነው።)</p>
+                            <p><b>2ኛ ደረጃ:</b> ማውጣት የሚፈልጉበትን Account እና የብር መጠን አስገብተው "ማውጫ ላክ" የሚለውን ሲጫኑ ወጪው ይደረጋል (ዝቅተኛው የዊዝድሮዋል ገደብ 100 ብር ነው።)</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB 4: ADMIN PANEL -->
+            <!-- TAB 3: ADMIN PANEL -->
             <div id="tab-admin-panel" class="tab-content hidden flex-1 p-3 space-y-3 overflow-y-auto custom-scroll bg-[#0a1128]">
                 <div class="flex justify-between items-center border-b border-white/10 pb-2">
                     <h2 class="text-sm font-bold text-amber-400">🛡️ የአድሚን መቆጣጠሪያ ፓነል</h2>
@@ -954,16 +906,16 @@
             </div>
         </div>
 
-        <!-- BOTTOM NAV -->
-        <nav id="bottom-nav" class="hidden grid-cols-3 bg-[#0a1128] border-t border-amber-500/20 py-1.5 px-3 z-20 gap-2">
-            <button onclick="switchTab('game', this)" class="nav-btn flex items-center justify-center gap-1 text-amber-400 bg-blue-950/60 py-1.5 rounded-xl border border-amber-500/40 shadow transition-all">
+        <!-- BOTTOM NAV (ONLY GAME, RULES, AND BLINK/FLAME LOBBY BUTTON) -->
+        <nav id="bottom-nav" class="hidden grid-cols-3 bg-[#0a1128] border-t border-amber-500/20 py-1.5 px-2 z-20 gap-1.5">
+            <button id="nav-btn-game" onclick="switchTab('game', this)" class="nav-btn flex items-center justify-center gap-1 text-amber-400 bg-blue-950/60 py-1.5 rounded-xl border border-amber-500/40 shadow transition-all cursor-pointer">
                 <span class="text-[11px] font-black tracking-wide">🎮 ጨዋታ</span>
             </button>
-            <button onclick="switchTab('wallet', this)" class="nav-btn flex items-center justify-center gap-1 text-gray-400 bg-white/5 py-1.5 rounded-xl border border-white/10 shadow transition-all">
-                <span class="text-[11px] font-bold tracking-wide">💰 ቦርሳ</span>
-            </button>
-            <button onclick="switchTab('rules', this)" class="nav-btn flex items-center justify-center gap-1 text-gray-400 bg-white/5 py-1.5 rounded-xl border border-white/10 shadow transition-all">
+            <button id="nav-btn-rules" onclick="switchTab('rules', this)" class="nav-btn flex items-center justify-center gap-1 text-gray-400 bg-white/5 py-1.5 rounded-xl border border-white/10 shadow transition-all cursor-pointer">
                 <span class="text-[11px] font-bold tracking-wide">📖 የጨዋታ ህግ</span>
+            </button>
+            <button onclick="returnToHub()" class="blink-btn flex items-center justify-center gap-1 text-white py-1.5 rounded-xl border border-amber-300 shadow-lg transition-all cursor-pointer">
+                <span class="text-[11px] font-black tracking-wide">🔥 ሎቢ</span>
             </button>
         </nav>
     </div>
@@ -985,6 +937,7 @@
         let activeScreenContext = 'hub';
         let currentGamePhase = 'waiting';
         let activeRoundId = null;
+        let isGameLoading = false;
 
         let wasHiddenDuringRound = false;
         let hiddenPhaseSnapshot = 'waiting';
@@ -1037,18 +990,52 @@
             try { transactionHistory = JSON.parse(localStorage.getItem(userHistoryKey)) || []; } catch(e) { transactionHistory = []; }
         }
 
+        /* =====================================================================
+           3.5 SECOND LOADING TRANSITION FOR ALL THREE GAMES
+           ===================================================================== */
+        function playGameLoadingThenRun(gameNameAmharic, onCompleteCallback) {
+            if (isGameLoading) return;
+            isGameLoading = true;
+
+            const overlay = document.getElementById('game-loading-overlay');
+            const titleEl = document.getElementById('loading-game-title');
+            const subEl = document.getElementById('loading-game-sub');
+            const barEl = document.getElementById('loading-progress-bar');
+
+            if (titleEl) titleEl.innerText = `${gameNameAmharic} በመጫን ላይ...`;
+            if (subEl) subEl.innerText = "እባክዎ ትንሽ ይጠብቁ (3.5s)";
+            if (barEl) {
+                barEl.style.transition = 'none';
+                barEl.style.width = '0%';
+                void barEl.offsetWidth;
+                barEl.style.transition = 'width 3500ms linear';
+                barEl.style.width = '100%';
+            }
+            if (overlay) overlay.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (overlay) overlay.classList.add('hidden');
+                isGameLoading = false;
+                if (typeof onCompleteCallback === 'function') {
+                    onCompleteCallback();
+                }
+            }, 3500);
+        }
+
         function openSeparateLudoPage() {
             if (!isAdmin) {
                 alert("Coming Soon");
                 return;
             }
-            const params = new URLSearchParams({
-                userId: telegramUserId,
-                name: userFullName,
-                username: userUsername,
-                balance: Number(walletBalance || 0).toFixed(2)
+            playGameLoadingThenRun("AZ LUDO", () => {
+                const params = new URLSearchParams({
+                    userId: telegramUserId,
+                    name: userFullName,
+                    username: userUsername,
+                    balance: Number(walletBalance || 0).toFixed(2)
+                });
+                window.location.href = `/ludo.html?${params.toString()}`;
             });
-            window.location.href = `/ludo.html?${params.toString()}`;
         }
 
         function openSeparateSlotPage() {
@@ -1056,13 +1043,15 @@
                 alert("Coming Soon");
                 return;
             }
-            const params = new URLSearchParams({
-                userId: telegramUserId,
-                name: userFullName,
-                username: userUsername,
-                balance: Number(walletBalance || 0).toFixed(2)
+            playGameLoadingThenRun("AZ HIT SLOT", () => {
+                const params = new URLSearchParams({
+                    userId: telegramUserId,
+                    name: userFullName,
+                    username: userUsername,
+                    balance: Number(walletBalance || 0).toFixed(2)
+                });
+                window.location.href = `/slot.html?${params.toString()}`;
             });
-            window.location.href = `/slot.html?${params.toString()}`;
         }
 
         let userSelectedCards = [];
@@ -1724,16 +1713,18 @@
 
         function selectGame(gameKey) {
             if (gameKey === 'bingo') {
-                activeScreenContext = 'bingo';
-                document.getElementById('view-hub').classList.add('hidden');
-                document.getElementById('header-title').innerHTML = `<span>🎯</span> AZ Bingo`;
-                document.getElementById('stats-bar-section').classList.remove('hidden');
-                document.getElementById('stats-bar-section').classList.add('grid');
-                document.getElementById('bottom-nav').classList.remove('hidden');
-                document.getElementById('bottom-nav').classList.add('grid');
-                
-                switchTab('game', document.querySelector('.nav-btn'));
-                syncBingoGameScreenFromState();
+                playGameLoadingThenRun("AZ BINGO", () => {
+                    activeScreenContext = 'bingo';
+                    document.getElementById('view-hub').classList.add('hidden');
+                    document.getElementById('header-title').innerHTML = `<span>🎯</span> AZ Bingo`;
+                    document.getElementById('stats-bar-section').classList.remove('hidden');
+                    document.getElementById('stats-bar-section').classList.add('grid');
+                    document.getElementById('bottom-nav').classList.remove('hidden');
+                    document.getElementById('bottom-nav').classList.add('grid');
+                    
+                    switchTab('game', document.getElementById('nav-btn-game'));
+                    syncBingoGameScreenFromState();
+                });
             }
         }
 
@@ -1744,6 +1735,7 @@
             document.getElementById('header-title').innerHTML = `<span>🎯</span> AZ GAMING HUB`;
             enforceHubVisualIsolation();
             updateWalletUI();
+            renderHistoryUI();
         }
 
         function shareRefLink() {
@@ -2131,8 +2123,8 @@
         }
 
         function updateWalletUI() {
-            document.getElementById('wallet-balance').innerText = Number(walletBalance || 0).toFixed(2);
-            document.getElementById('hub-wallet-balance').innerText = Number(walletBalance || 0).toFixed(2) + " ብር";
+            const hubBalEl = document.getElementById('hub-wallet-balance');
+            if (hubBalEl) hubBalEl.innerText = Number(walletBalance || 0).toFixed(2) + " ብር";
             localStorage.setItem(userLocalStorageKey, String(Number(walletBalance || 0).toFixed(2)));
         }
 
