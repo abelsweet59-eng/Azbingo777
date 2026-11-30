@@ -47,6 +47,7 @@
         .justify-center { justify-content: center; }
         .justify-between { justify-content: space-between; }
         .gap-1 { gap: 4px; }
+        .gap-1\.5 { gap: 6px; }
         .gap-2 { gap: 8px; }
         .gap-2\.5 { gap: 10px; }
         .space-y-1 > * + * { margin-top: 4px; }
@@ -55,6 +56,7 @@
         .space-y-2\.5 > * + * { margin-top: 10px; }
         .space-y-3 > * + * { margin-top: 12px; }
         .grid { display: grid; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .shrink-0 { flex-shrink: 0; }
         .min-w-0 { min-width: 0; }
@@ -80,6 +82,8 @@
         .h-0\.5 { height: 2px; }
         .w-5 { width: 20px; }
         .h-5 { height: 20px; }
+        .w-7 { width: 28px; }
+        .h-7 { height: 28px; }
         .w-9 { width: 36px; }
         .h-9 { height: 36px; }
         .w-10 { width: 40px; }
@@ -87,7 +91,7 @@
         .w-11 { width: 44px; }
         .h-11 { height: 44px; }
         .max-w-sm { max-width: 384px; }
-        .max-h-\[84vh\] { max-height: 84vh; }
+        .max-h-\[86vh\] { max-height: 86vh; }
         .px-1 { padding-left: 4px; padding-right: 4px; }
         .px-2\.5 { padding-left: 10px; padding-right: 10px; }
         .px-3 { padding-left: 12px; padding-right: 12px; }
@@ -127,6 +131,7 @@
         .font-black { font-weight: 900; }
         .text-\[8px\] { font-size: 8px; }
         .text-\[9px\] { font-size: 9px; }
+        .text-\[10px\] { font-size: 10px; }
         .text-\[11px\] { font-size: 11px; }
         .text-xs { font-size: 12px; }
         .text-sm { font-size: 14px; }
@@ -140,7 +145,9 @@
         .text-white\/65 { color: rgba(255, 255, 255, 0.68); }
         .text-white\/70 { color: rgba(255, 255, 255, 0.72); }
         .text-white\/75 { color: rgba(255, 255, 255, 0.78); }
+        .text-white\/80 { color: rgba(255, 255, 255, 0.82); }
         .text-white\/95 { color: rgba(255, 255, 255, 0.96); }
+        .text-amber-50\/90 { color: rgba(255, 251, 235, 0.92); }
         .text-amber-100 { color: #fef3c7; }
         .text-amber-100\/85 { color: rgba(254, 243, 199, 0.88); }
         .text-amber-100\/95 { color: rgba(254, 243, 199, 0.96); }
@@ -160,6 +167,7 @@
         .bg-amber-500\/20 { background-color: rgba(245, 158, 11, 0.22); }
         .border-white\/15 { border-color: rgba(255, 255, 255, 0.16); }
         .border-white\/20 { border-color: rgba(255, 255, 255, 0.22); }
+        .border-white\/80 { border-color: rgba(255, 255, 255, 0.82); }
         .border-white\/85 { border-color: rgba(255, 255, 255, 0.88); }
         .border-amber-300\/80 { border-color: rgba(252, 211, 77, 0.85); }
         .border-amber-400 { border-color: #fbbf24; }
@@ -741,12 +749,12 @@
 
         <!-- MODAL DIALOG -->
         <div id="slotModalBackdrop" class="hidden fixed inset-0 bg-black/85 items-center justify-center p-4 z-50">
-            <div class="modal-card-bg border-2 border-amber-400 rounded-2xl max-w-sm w-full max-h-[84vh] flex flex-col p-4 space-y-3 shadow-2xl">
+            <div class="modal-card-bg border-2 border-amber-400 rounded-2xl max-w-sm w-full max-h-[86vh] flex flex-col p-4 space-y-3 shadow-2xl">
                 <div class="flex items-center justify-between border-b border-amber-400/25 pb-2">
                     <h2 id="slotModalHeading" class="text-sm font-black text-amber-300 tracking-wide">2026 HIT SLOT</h2>
                     <button type="button" onclick="closeSlotModal()" class="text-xs font-black text-amber-200 bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg cursor-pointer">✕</button>
                 </div>
-                <div id="slotModalBody" class="text-xs text-amber-50/90 space-y-2.5 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+                <div id="slotModalBody" class="text-xs text-amber-50/90 space-y-2.5 overflow-y-auto custom-scroll pr-1 flex-1 leading-relaxed"></div>
                 <button type="button" onclick="closeSlotModal()" class="w-full py-2.5 rounded-xl btn-gold-grad text-slate-950 font-black text-xs shadow cursor-pointer">
                     OK • ቀጥል
                 </button>
@@ -771,7 +779,7 @@
         const SYMBOLS_3D = {
             plum: {
                 id: 'plum',
-                label: 'Glossy Plum',
+                label: 'Glossy Plum (ፕላም)',
                 mult: 8,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
@@ -796,7 +804,7 @@
             },
             orange: {
                 id: 'orange',
-                label: 'Juicy Orange',
+                label: 'Juicy Orange (ብርቱካን)',
                 mult: 8,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
@@ -823,7 +831,7 @@
             },
             cherry: {
                 id: 'cherry',
-                label: 'Twin Cherries',
+                label: 'Twin Cherries (ቼሪ)',
                 mult: 8,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
@@ -849,7 +857,7 @@
             },
             watermelon: {
                 id: 'watermelon',
-                label: 'Watermelon Slice',
+                label: 'Watermelon (ሐብሐብ)',
                 mult: 16,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
@@ -875,7 +883,7 @@
             },
             star: {
                 id: 'star',
-                label: 'Golden Star',
+                label: 'Golden Star (ኮከብ)',
                 mult: 40,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-vivid-blink">
                     <defs>
@@ -903,7 +911,7 @@
             },
             seven: {
                 id: 'seven',
-                label: 'Royal Red 777',
+                label: 'Royal Red 777 (777)',
                 mult: 60,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-vivid-blink">
                     <defs>
@@ -929,7 +937,7 @@
             },
             bell: {
                 id: 'bell',
-                label: 'Golden Bell',
+                label: 'Golden Bell (ደወል)',
                 mult: 20,
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full symbol-rich-pop">
                     <defs>
@@ -1197,9 +1205,9 @@
                 autoSpinEnabled = false;
                 syncControlButtons();
                 openDialog(
-                    '⚠️ INSUFFICIENT BALANCE',
-                    `<p>Your current balance is <b>Br${currentBalance.toFixed(2)}</b>, while the selected bet is <b>Br${bet.toFixed(2)}</b>.</p>
-                     <p class="text-amber-300 font-bold">Open Bet Settings (<b>$</b>) or Menu (<b>≡</b>) and tap <b>+Br100 Demo</b> to spin immediately!</p>`
+                    '⚠️ የሂሳብ ቀሪ ገንዘብ በቂ አይደለም',
+                    `<p>ያለዎት ቀሪ ሂሳብ <b>Br${currentBalance.toFixed(2)}</b> ሲሆን፣ የተመረጠው ውርርድ <b>Br${bet.toFixed(2)}</b> ነው።</p>
+                     <p class="text-amber-300 font-bold">Bet Settings (<b>$</b>) ወይም Menu (<b>≡</b>) ከፍተው <b>+Br100 Demo</b> በመጫን ወዲያውኑ መጫወት ይችላሉ።</p>`
                 );
                 return;
             }
@@ -1272,7 +1280,7 @@
         }
 
         /* =====================================================================
-           BUTTON HANDLERS & INTERACTIVE MODALS
+           BUTTON HANDLERS & INTERACTIVE MODALS (AMHARIC RULES & PAYTABLE)
            ===================================================================== */
         function stepBet(delta) {
             if (spinningInProgress) return;
@@ -1342,15 +1350,71 @@
                 `;
             }).join('');
 
-            openDialog(
-                '2026 HIT SLOT • PAYTABLE & RULES',
-                `
-                <div class="text-[11px] font-black text-amber-300 uppercase tracking-wider">
-                    5 FIXED PAYLINES • BET Br${bet.toFixed(2)}
+            const dealerRtpRows = [
+                ['2 – 162%', '3 – 121%'],
+                ['4 – 113%', '5 – 101%'],
+                ['6 – 100%', '7 – 100%'],
+                ['8 – 100%', '9 – 92%'],
+                ['10 – 78%', 'J – 69%'],
+                ['Q – 66%', 'K – 64%'],
+                ['A – 42%', 'Dealer: Joker የለም']
+            ].map(([left, right]) => `
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+                    <div class="bg-black/45 border border-amber-400/20 rounded-lg px-2 py-1 text-amber-200">${left}</div>
+                    <div class="bg-black/45 border border-amber-400/20 rounded-lg px-2 py-1 text-amber-200">${right}</div>
                 </div>
-                <div class="space-y-1.5">${itemsHtml}</div>
-                <div class="border-t border-amber-400/25 pt-2 text-[11px] text-amber-100/85 leading-relaxed">
-                    Match 3 identical symbols across any of the 5 fixed paylines (top row, middle row, bottom row, or both diagonals) to win.
+            `).join('');
+
+            openDialog(
+                '2026 HIT SLOT • የጨዋታ ህጎች እና PAYTABLE',
+                `
+                <div class="space-y-2">
+                    <div class="text-[11px] font-black text-amber-300 uppercase tracking-wider">
+                        1. PAYTABLE (5 ቋሚ መስመሮች • ውርርድ Br${bet.toFixed(2)})
+                    </div>
+                    <div class="space-y-1.5">${itemsHtml}</div>
+                </div>
+
+                <div class="bg-black/45 border border-amber-400/25 rounded-xl p-2.5 space-y-1.5">
+                    <div class="text-[11px] font-black text-amber-300 uppercase">2. የጨዋታ ህጎች (RULES)</div>
+                    <ul class="space-y-1 text-[11px] text-amber-100/90">
+                        <li>• <b>HIT SLOT</b> 3 ረድፎች (3 rows) እና 3 ዓምዶች (3 reels) ያሉት፣ <b>5 ቋሚ የክፍያ መስመሮች (5 fixed paylines)</b> ያሉት የስሎት ጨዋታ ነው።</li>
+                        <li>• ሽልማቶች የሚሰጡት ተመሳሳይ ምልክቶች ሲገጣጠሙ ነው።</li>
+                        <li>• የሚመሳሰሉ ምልክቶች ከግራ ጀምሮ በተያያዙ reels ላይ እና በክፍያ መስመሮቹ ላይ መሆን አለባቸው።</li>
+                        <li>• በተለያዩ የክፍያ መስመሮች ላይ የሚገኙ አሸናፊነቶች ተደምረው ይሰጣሉ።</li>
+                        <li>• በ Paytable ላይ የሚታዩት ሽልማቶች አሁን በተመረጠው ውርርድ (bet) መጠን ይሰላሉ።</li>
+                        <li>• ሁሉም ሽልማቶች በገንዘብ (<b>ETB / ብር</b>) ይታያሉ።</li>
+                    </ul>
+                </div>
+
+                <div class="bg-black/45 border border-amber-400/25 rounded-xl p-2.5 space-y-1.5">
+                    <div class="text-[11px] font-black text-amber-300 uppercase">3. የሪስክ ጨዋታ (RISK GAME / GAMBLE)</div>
+                    <p class="text-[11px] text-amber-100/90">
+                        አሸናፊነትዎን ለማሳደግ ዕድልዎን መሞከር ይችላሉ! በጠረጴዛው ላይ በግልባጭ ከተቀመጡት አራት ካርዶች ውስጥ አንዱን ይምረጡ። የ <b>Dealer</b>-ውን ካርድ ካሸነፉ ያሸነፉት ገንዘብ <b>በእጥፍ (2x) ይባዛል</b>፣ እና እንደገና መሞከር ይችላሉ (እስከ <b>10 ጊዜ</b>)። በማንኛውም ዙር Dealer-ው ካሸነፈ ያሸነፉትን ገንዘብ ያጣሉ እና Risk Game-ው ያበቃል።
+                    </p>
+                    <p class="text-[11px] text-amber-100/90">
+                        የተዘጉት ካርዶች ከ Dealer-ው ካርድ ሊበልጡ ወይም ሊያንሱ ይችላሉ፤ ከዙር ወደ ዙር ሊደጋገሙ ይችላሉ፤ የመውጣት ዕድላቸው እኩል አይደለም። <b>Joker</b> ሁሉንም ሌሎች ካርዶች ያሸንፋል፤ Dealer-ው <b>በፍጹም Joker አያገኝም</b>። ከ Dealer-ው ጋር እኩል ዋጋ ያለው ካርድ <b>አቻ (Draw)</b> ይሆናል (ገንዘብ አይቀየርም፣ እንደገና መሞከር ይችላሉ)። ሪስክ ሳያደርጉ ለመውጣት <b>TAKE WIN</b> ይጫኑ።
+                    </p>
+                    <p class="text-[11px] text-amber-200 font-bold">
+                        ሁልጊዜ ሪስክ ቢያደርጉ አማካይ Risk Game RTP <b>84%</b> ነው፤ እንደ Dealer ካርድ ዕድሉ ይለያያል፦
+                    </p>
+                    <div class="space-y-1">${dealerRtpRows}</div>
+                </div>
+
+                <div class="bg-black/45 border border-amber-400/25 rounded-xl p-2.5 space-y-1.5">
+                    <div class="text-[11px] font-black text-amber-300 uppercase">4. ማሳሰቢያ (ATTENTION!) &amp; JURISDICTIONAL INFO</div>
+                    <p class="text-[11px] text-amber-100/90">
+                        ያላለቁ ጨዋታዎች፣ ያልተወሰዱ ሽልማቶች እና ጥቅም ላይ ያልዋሉ የተጠራቀሙ ገንዘቦች <b>ለ 7 ቀናት</b> ተቀምጠው ከዚያ ይሰረዛሉ። የታቀደ የሲስተም ማሻሻያ ወይም የሰርቨር ጥገና ካለ፣ የተቀመጡ ውጤቶች ከ 7 ቀናት በፊት ሊሰረዙ ይችላሉ። ከጨዋታው ከመውጣትዎ በፊት ሁሉንም ድሎች እና ሽልማቶች መሰብሰብዎን ያረጋግጡ።
+                    </p>
+                    <p class="text-[11px] text-amber-100/90">
+                        በእንግሊዝኛው ቅጂ እና በትርጉሞች መካከል ልዩነት ቢፈጠር ሁልጊዜ የእንግሊዝኛው ቅጂ ተፈጻሚ ይሆናል። የቴክኒክ ብልሽት (<b>Malfunction</b>) ሁሉንም ክፍያዎች እና ጨዋታዎች ይሽራል።
+                    </p>
+                    <div class="pt-1 border-t border-amber-400/20 text-[11px] font-mono text-amber-200 space-y-0.5">
+                        <div>THEORETICAL RTP: 96.02% (Risk Game RTP አይካተትም)</div>
+                        <div>MINIMUM TOTAL BET: Br1.0 (ETB)</div>
+                        <div>MAXIMUM TOTAL BET: Br25,000.0 (ETB)</div>
+                        <div class="text-white/65">ver. 1.1</div>
+                    </div>
                 </div>
                 `
             );
@@ -1416,7 +1480,7 @@
                         <span class="font-mono text-white">Br${getBetValue().toFixed(2)}</span>
                     </button>
                     <button type="button" onclick="closeSlotModal(); openPaytableModal();" class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-left font-bold text-amber-200 cursor-pointer flex items-center justify-between">
-                        <span>🏆 Paytable & 5 Fixed Lines</span>
+                        <span>🏆 Paytable &amp; የአማርኛ ህጎች</span>
                         <span class="text-xs text-white/75">View</span>
                     </button>
                     <button type="button" onclick="closeSlotModal(); toggleSound();" class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-left font-bold text-amber-200 cursor-pointer flex items-center justify-between">
