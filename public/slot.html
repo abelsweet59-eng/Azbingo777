@@ -631,7 +631,7 @@
                 🎉 WIN +Br0.00!
             </div>
             <span id="statusBannerText" class="text-[11px] font-bold text-amber-200/85 tracking-wider uppercase">
-                5 FIXED LINES
+                5 FIXED LINES • NO BONUS ON SLOT
             </span>
         </div>
 
@@ -890,6 +890,9 @@
            GAME STATE & REALISTIC 3D SYMBOL ARTWORK
            ===================================================================== */
         const BET_AMOUNTS = [1, 2, 5, 10, 20, 50];
+        const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+        const SLOT_POOL_STORAGE_KEY = 'az_slot_24h_pool_v2';
+
         let betTierIndex = 0;
         let currentBalance = 0.00;
         let pendingWinAmount = 0.00;
@@ -1099,6 +1102,99 @@
         ];
 
         /* =====================================================================
+           24H POOL (30% HOUSE / 70% PLAYER POOL: 60% ACTIVE + 10% CARRY-OVER)
+           ===================================================================== */
+        function loadSlotPoolState() {
+            const now = Date.now();
+            let state = null;
+            try {
+                state = JSON.parse(localStorage.getItem(SLOT_POOL_STORAGE_KEY) || 'null');
+            } catch (_) {}
+
+            if (!state || !state.windowStart) {
+                state = {
+                    windowStart: now,
+                    totalBets24h: 0,
+                    houseProfit30: 0,
+                    distributable60: 0,
+                    reservedNextDay10: 0,
+                    paidOut24h: 0,
+                    nextDayCarry: 0,
+                    playerActivity: {}
+                };
+                saveSlotPoolState(state);
+            } else if ((now - state.windowStart) >= TWENTY_FOUR_HOURS_MS) {
+                const leftoverFrom60 = Math.max(0, Number(((state.distributable60 || 0) - (state.paidOut24h || 0)).toFixed(2)));
+                const carryForward = Number(((state.reservedNextDay10 || 0) + leftoverFrom60).toFixed(2));
+                state = {
+                    windowStart: now,
+                    totalBets24h: 0,
+                    houseProfit30: 0,
+                    distributable60: carryForward,
+                    reservedNextDay10: 0,
+                    paidOut24h: 0,
+                    nextDayCarry: carryForward,
+                    playerActivity: {}
+                };
+                saveSlotPoolState(state);
+            }
+            return state;
+        }
+
+        function saveSlotPoolState(state) {
+            try {
+                localStorage.setItem(SLOT_POOL_STORAGE_KEY, JSON.stringify(state));
+            } catch (_) {}
+        }
+
+        function getAvailableDistributablePool(state) {
+            return Math.max(0, Number(((state.distributable60 || 0) - (state.paidOut24h || 0)).toFixed(2)));
+        }
+
+        function recordBetAndCheckLoyalPlayer(betAmount) {
+            const state = loadSlotPoolState();
+            const uid = hubContext.userId || 'guest_player';
+            state.playerActivity = state.playerActivity || {};
+            const prev = state.playerActivity[uid] || { spins: 0, bet24h: 0, win24h: 0 };
+            prev.spins += 1;
+            prev.bet24h = Number((prev.bet24h + betAmount).toFixed(2));
+            state.playerActivity[uid] = prev;
+
+            state.totalBets24h = Number((state.totalBets24h + betAmount).toFixed(2));
+            state.houseProfit30 = Number((state.totalBets24h * 0.30).toFixed(2));
+            state.reservedNextDay10 = Number((state.totalBets24h * 0.10).toFixed(2));
+            const base60 = Number((state.totalBets24h * 0.60).toFixed(2));
+            const carryIn = Number((state.nextDayCarry || 0).toFixed(2));
+            state.distributable60 = Number((base60 + carryIn).toFixed(2));
+
+            saveSlotPoolState(state);
+
+            const isLoyalActive = prev.spins >= 3 || prev.bet24h >= (betAmount * 4);
+            return { state, uid, isLoyalActive };
+        }
+
+        function finalizePoolPayout(desiredWin, betAmount) {
+            const state = loadSlotPoolState();
+            const uid = hubContext.userId || 'guest_player';
+            const availablePool = getAvailableDistributablePool(state);
+
+            if (desiredWin <= 0 || availablePool < desiredWin) {
+                return 0;
+            }
+
+            const finalWin = Number(desiredWin.toFixed(2));
+            state.paidOut24h = Number(((state.paidOut24h || 0) + finalWin).toFixed(2));
+            const remaining60 = Math.max(0, Number(((state.distributable60 || 0) - state.paidOut24h).toFixed(2)));
+            state.nextDayCarry = Number(((state.reservedNextDay10 || 0) + remaining60).toFixed(2));
+
+            if (state.playerActivity && state.playerActivity[uid]) {
+                state.playerActivity[uid].win24h = Number(((state.playerActivity[uid].win24h || 0) + finalWin).toFixed(2));
+            }
+            saveSlotPoolState(state);
+            return finalWin;
+        }
+
+        /* =====================================================================
            WEB AUDIO API SOUND EFFECTS
            ===================================================================== */
         function triggerTone(freqFrom, freqTo, duration = 0.07, wave = 'triangle', gainPeak = 0.08) {
@@ -1144,7 +1240,7 @@
         }
 
         /* =====================================================================
-           BALANCE, BET & HUB NAVIGATION MANAGEMENT
+           BALANCE, BET & HUB NAVIGATION MANAGEMENT (NO BONUS ON SLOT)
            ===================================================================== */
         function initHubContextAndBalance() {
             const params = new URLSearchParams(window.location.search);
@@ -1159,6 +1255,7 @@
                 const saved = parseFloat(localStorage.getItem(`az_bingo_wallet_v17_${hubContext.userId}`));
                 if (!Number.isNaN(saved)) currentBalance = Math.max(0, saved);
             }
+            loadSlotPoolState();
             persistBalanceToStorage();
         }
 
@@ -1491,35 +1588,55 @@
             }).join('');
         }
 
-        function pickWeightedSymbol() {
+        const PAYLINES = [
+            [[0, 0], [1, 0], [2, 0]],
+            [[0, 1], [1, 1], [2, 1]],
+            [[0, 2], [1, 2], [2, 2]],
+            [[0, 0], [1, 1], [2, 2]],
+            [[0, 2], [1, 1], [2, 0]]
+        ];
+
+        function pickWeightedSymbol(isLoyalActive) {
             const r = Math.random();
-            if (r < 0.06) return 'seven';
-            if (r < 0.15) return 'star';
-            if (r < 0.27) return 'bell';
-            if (r < 0.44) return 'watermelon';
-            if (r < 0.63) return 'cherry';
-            if (r < 0.82) return 'orange';
+            if (isLoyalActive) {
+                if (r < 0.14) return 'seven';
+                if (r < 0.28) return 'star';
+                if (r < 0.42) return 'bell';
+            } else {
+                if (r < 0.04) return 'seven';
+                if (r < 0.10) return 'star';
+                if (r < 0.22) return 'bell';
+            }
+            if (r < 0.42) return 'watermelon';
+            if (r < 0.62) return 'cherry';
+            if (r < 0.81) return 'orange';
             return 'plum';
         }
 
-        function checkFixedPaylines() {
-            const lines = [
-                [[0, 0], [1, 0], [2, 0]],
-                [[0, 1], [1, 1], [2, 1]],
-                [[0, 2], [1, 2], [2, 2]],
-                [[0, 0], [1, 1], [2, 2]],
-                [[0, 2], [1, 1], [2, 0]]
-            ];
+        function generateNonWinningGrid() {
+            const nonWinSymbols = ['plum', 'orange', 'cherry', 'watermelon', 'bell'];
+            return [0, 1, 2].map(() => [
+                nonWinSymbols[Math.floor(Math.random() * nonWinSymbols.length)],
+                nonWinSymbols[Math.floor(Math.random() * nonWinSymbols.length)],
+                nonWinSymbols[Math.floor(Math.random() * nonWinSymbols.length)]
+            ]).map((col, cIdx) => {
+                if (cIdx === 2 && col[1] === reelsGrid[0][1] && col[1] === reelsGrid[1][1]) {
+                    col[1] = 'plum';
+                }
+                return col;
+            });
+        }
+
+        function evaluateGridOnBet(grid, bet) {
             let totalWin = 0;
             const winCells = new Set();
             const winLines = [];
-            const bet = getBetValue();
 
-            lines.forEach((line) => {
+            PAYLINES.forEach((line) => {
                 const [a, b, c] = line;
-                const s1 = reelsGrid[a[0]][a[1]];
-                const s2 = reelsGrid[b[0]][b[1]];
-                const s3 = reelsGrid[c[0]][c[1]];
+                const s1 = grid[a[0]][a[1]];
+                const s2 = grid[b[0]][b[1]];
+                const s3 = grid[c[0]][c[1]];
                 if (s1 === s2 && s2 === s3) {
                     const basePayout = (SYMBOLS_3D[s1] && SYMBOLS_3D[s1].basePayout) || 8;
                     totalWin = Number((totalWin + basePayout * bet).toFixed(2));
@@ -1529,6 +1646,32 @@
             });
 
             return { totalWin, winCells, winLines };
+        }
+
+        function computeControlledSpinOutcome(betAmount) {
+            const { state, isLoyalActive } = recordBetAndCheckLoyalPlayer(betAmount);
+            const availablePool = getAvailableDistributablePool(state);
+
+            let candidateGrid = [0, 1, 2].map(() => [
+                pickWeightedSymbol(isLoyalActive),
+                pickWeightedSymbol(isLoyalActive),
+                pickWeightedSymbol(isLoyalActive)
+            ]);
+
+            let evalResult = evaluateGridOnBet(candidateGrid, betAmount);
+
+            if (evalResult.totalWin > 0 && evalResult.totalWin > availablePool) {
+                candidateGrid = generateNonWinningGrid();
+                evalResult = evaluateGridOnBet(candidateGrid, betAmount);
+            }
+
+            const finalWin = finalizePoolPayout(evalResult.totalWin, betAmount);
+            return {
+                grid: candidateGrid,
+                totalWin: finalWin,
+                winCells: finalWin > 0 ? evalResult.winCells : new Set(),
+                winLines: finalWin > 0 ? evalResult.winLines : []
+            };
         }
 
         function handleSpinClick() {
@@ -1563,11 +1706,7 @@
             startVerticalReelStrips();
             triggerTone(185, 560, 0.11, 'sawtooth', 0.055);
 
-            const targetGrid = [0, 1, 2].map(() => [
-                pickWeightedSymbol(),
-                pickWeightedSymbol(),
-                pickWeightedSymbol()
-            ]);
+            const outcome = computeControlledSpinOutcome(bet);
 
             const delays = turboEnabled ? [220, 440, 660] : [540, 980, 1440];
             let tickIdx = 0;
@@ -1576,41 +1715,40 @@
             }, turboEnabled ? 55 : 85);
 
             setTimeout(() => {
-                reelsGrid[0] = targetGrid[0];
+                reelsGrid[0] = outcome.grid[0];
                 stopReelAt(0, reelsGrid[0]);
             }, delays[0]);
 
             setTimeout(() => {
-                reelsGrid[1] = targetGrid[1];
+                reelsGrid[1] = outcome.grid[1];
                 stopReelAt(1, reelsGrid[1]);
             }, delays[1]);
 
             setTimeout(() => {
                 clearInterval(tickInterval);
-                reelsGrid[2] = targetGrid[2];
+                reelsGrid[2] = outcome.grid[2];
                 stopReelAt(2, reelsGrid[2]);
                 document.getElementById('spinArrowsIcon').classList.remove('rotate-180');
 
-                const { totalWin, winCells, winLines } = checkFixedPaylines();
-                renderReelsFinal(winCells, winLines);
+                renderReelsFinal(outcome.winCells, outcome.winLines);
 
-                if (totalWin > 0) {
-                    winBox.textContent = `🎉 WIN +Br${totalWin.toFixed(2)}!`;
+                if (outcome.totalWin > 0) {
+                    winBox.textContent = `🎉 WIN +Br${outcome.totalWin.toFixed(2)}!`;
                     winBox.classList.remove('hidden');
                     statusText.classList.add('hidden');
                     playWinFanfare();
 
                     if (autoSpinEnabled) {
-                        currentBalance = Number((currentBalance + totalWin).toFixed(2));
+                        currentBalance = Number((currentBalance + outcome.totalWin).toFixed(2));
                         updateFooterTelemetry();
                     } else {
-                        pendingWinAmount = totalWin;
+                        pendingWinAmount = outcome.totalWin;
                         setWinDecisionVisible(true);
                     }
                 } else {
                     winBox.classList.add('hidden');
                     statusText.classList.remove('hidden');
-                    statusText.textContent = '5 FIXED LINES';
+                    statusText.textContent = '5 FIXED LINES • NO BONUS ON SLOT';
                 }
 
                 spinningInProgress = false;
@@ -1720,7 +1858,7 @@
                         1. PAYTABLE (5 ቋሚ መስመሮች • ውርርድ Br${bet.toFixed(2)} • ${bet}x ብዜት)
                     </div>
                     <p class="text-[10px] text-amber-200/85">
-                        የመሠረት ክፍያ (Br1.00 ውርርድ) በተመረጠው ውርርድ (<b>${bet}x</b>) ይባዛል፦ ለምሳሌ በ 1 ብር ቼሪ = Br8.00፣ በ 10 ብር ቼሪ = Br80.00።
+                        የመሠረት ክፍያ (Br1.00 ውርርድ) በተመረጠው ውርርድ (<b>${bet}x</b>) ይባዛል፦ ለምሳሌ በ 1 ብር ቼሪ = Br8.00፣ በ 10 ብር ቼሪ = Br80.00። የ20 ብር ቦነስ በቢንጎ ብቻ ይሰራል፤ በስሎት ላይ ቦነስ የለም።
                     </p>
                     <div class="space-y-1.5">${itemsHtml}</div>
                 </div>
@@ -1763,7 +1901,7 @@
                         <div>THEORETICAL RTP: 96.02% (Risk Game RTP አይካተትም)</div>
                         <div>MINIMUM TOTAL BET: Br1.0 (ETB)</div>
                         <div>MAXIMUM TOTAL BET: Br25,000.0 (ETB)</div>
-                        <div class="text-white/65">ver. 1.1</div>
+                        <div class="text-white/65">ver. 1.2</div>
                     </div>
                 </div>
                 `
