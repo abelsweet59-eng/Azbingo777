@@ -35,6 +35,31 @@
         }
         .blink-btn { animation: fastFlameGlow 0.6s infinite ease-in-out; }
 
+        /* Occasional blink for Wallet Close (ዝጋ ✕) button */
+        @keyframes occasionalCloseBlink {
+            0%, 72%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 rgba(251, 191, 36, 0);
+                border-color: rgba(255, 255, 255, 0.2);
+                background-color: rgba(255, 255, 255, 0.1);
+                color: #ffffff;
+            }
+            78%, 88% {
+                transform: scale(1.06);
+                box-shadow: 0 0 16px rgba(251, 191, 36, 0.95), 0 0 6px rgba(239, 68, 68, 0.8);
+                border-color: #fde047;
+                background-color: rgba(245, 158, 11, 0.35);
+                color: #fef08a;
+            }
+            83% {
+                transform: scale(0.98);
+                box-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+            }
+        }
+        .occasional-close-blink {
+            animation: occasionalCloseBlink 6s infinite ease-in-out;
+        }
+
         /* Soft invite blink for active Bingo Play Now button */
         @keyframes softInviteBlink {
             0%, 100% {
@@ -827,50 +852,53 @@
             </div>
         </div>
 
-        <!-- FULL SCREEN WALLET PAGE (CONTAINS BALANCE, DEPOSIT/WITHDRAW, FULL HISTORY & INVITE/REFERRAL) -->
+        <!-- FULL SCREEN WALLET PAGE (BALANCE, EXPANDED HISTORY, INVITE SECTION) -->
         <div id="hub-wallet-modal" class="hidden absolute inset-0 bg-gradient-to-b from-[#0a1128] via-[#0d1b3e] to-[#040814] z-40 flex flex-col w-full h-full overflow-hidden">
             <div class="flex justify-between items-center px-3.5 py-2.5 bg-black/50 border-b border-amber-500/30 shrink-0">
                 <h2 class="text-sm font-black text-amber-400">💰 ዋሌት / ሂሳብ</h2>
-                <button onclick="closeHubWalletModal()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1 rounded-lg border border-white/15 font-bold cursor-pointer">ዝጋ ✕</button>
+                <button onclick="closeHubWalletModal()" class="occasional-close-blink text-xs px-3 py-1 rounded-lg border font-black cursor-pointer">ዝጋ ✕</button>
             </div>
 
-            <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3.5 text-xs">
+            <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3 text-xs flex flex-col">
                 <!-- Balance & Deposit/Withdraw -->
-                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] p-3.5 rounded-2xl border border-amber-500/30 space-y-2.5 shadow-lg">
+                <div class="bg-gradient-to-br from-[#0f2356] to-[#081026] p-3 rounded-2xl border border-amber-500/30 space-y-2 shadow-lg shrink-0">
                     <div class="flex items-center justify-between">
                         <div class="text-xs text-blue-200 font-bold">የእርስዎ ሂሳብ (Shared Wallet)</div>
                         <span class="text-[9px] text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-400/30 font-bold">ሁሉም ጨዋታዎች ይጋሩታል</span>
                     </div>
                     <div class="text-2xl font-black text-amber-400 font-mono" id="hub-wallet-balance">0.00 ብር</div>
                     <div class="text-[10px] text-amber-200/80">⚠️ ዲፖዚት ቢያንስ 20 ብር፣ ዊዝድሮዋል ቢያንስ 100 ብር ነው።</div>
-                    <div class="flex gap-2.5 pt-1">
-                        <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl text-xs font-bold shadow cursor-pointer">ገንዘብ አስገባ (Deposit)</button>
-                        <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-xs font-bold border border-white/10 shadow cursor-pointer">ገንዘብ አውጣ (Withdraw)</button>
+                    <div class="flex gap-2.5 pt-0.5">
+                        <button onclick="openDepositModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-xs font-bold shadow cursor-pointer">ገንዘብ አስገባ (Deposit)</button>
+                        <button onclick="openWithdrawModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold border border-white/10 shadow cursor-pointer">ገንዘብ አውጣ (Withdraw)</button>
                     </div>
                 </div>
 
-                <!-- Full Transaction History -->
-                <div class="bg-[#0b1633] p-3.5 rounded-2xl border border-amber-500/30 space-y-2.5 shadow-lg">
-                    <div class="flex justify-between items-center border-b border-white/10 pb-2">
+                <!-- Expanded Transaction History Section (Marked Area) -->
+                <div class="bg-[#0b1633] p-3 rounded-2xl border border-amber-500/35 space-y-2 shadow-lg flex-1 min-h-[250px] max-h-[340px] flex flex-col shrink-0">
+                    <div class="flex justify-between items-center border-b border-white/10 pb-1.5 shrink-0">
                         <h3 class="text-xs font-bold text-amber-400">📜 የሂሳብ እንቅስቃሴ ታሪክ (History)</h3>
                         <span class="text-[9px] text-gray-400">ገቢ / ወጪ</span>
                     </div>
-                    <div id="transaction-history-list" class="space-y-2 text-[11px]">
+                    <div id="transaction-history-list" class="space-y-2 text-[11px] overflow-y-auto custom-scroll flex-1 pr-0.5">
                         <div class="text-center text-gray-500 py-4">ምንም የሂሳብ ታሪክ የለም</div>
                     </div>
                 </div>
 
-                <!-- Invite / Referral Box -->
-                <div class="bg-[#0d1b3e] border border-amber-500/30 rounded-2xl p-3.5 space-y-2.5 shadow-xl">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-base">🎁</span>
-                        <h3 class="text-xs font-extrabold text-amber-400">ጓደኛ ይጋብዙ፣ 5 ብር ይሸለሙ!</h3>
+                <!-- Invite / Referral Box Clearly Visible Below -->
+                <div id="wallet-invite-section" class="bg-gradient-to-br from-[#0d1b3e] to-[#081229] border-2 border-amber-400/50 rounded-2xl p-3 space-y-2 shadow-xl shrink-0">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-base">🎁</span>
+                            <h3 class="text-xs font-extrabold text-amber-400">ጓደኛ ይጋብዙ፣ 5 ብር ይሸለሙ! (Invite)</h3>
+                        </div>
+                        <span class="text-[9px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full border border-amber-400/30 font-bold">ሪፈራል</span>
                     </div>
-                    <p class="text-[10px] text-gray-300 leading-relaxed">
+                    <p class="text-[10px] text-gray-300 leading-snug">
                         ከታች ያለውን የሼር ቁልፍ በመጫን ጓደኞችዎ ወይም ግሩፖች ውስጥ በቀጥታ ሼር በማድረግ ይጋብዙ!
                     </p>
                     
-                    <div class="flex gap-1.5 pt-1">
+                    <div class="flex gap-1.5 pt-0.5">
                         <input type="text" id="refLinkInput" readonly class="flex-1 bg-black/60 border border-white/10 rounded-lg px-2.5 py-2 text-[10px] text-amber-300 font-mono" value="ሊንኩ በመጫን ላይ...">
                         <button onclick="shareRefLink()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-2 rounded-lg text-[10px] shadow flex items-center gap-1 cursor-pointer">
                             <span>ሼር 🚀</span>
@@ -880,7 +908,7 @@
                         </button>
                     </div>
                     
-                    <div class="flex justify-between items-center text-[10px] pt-1.5 border-t border-white/10 text-gray-300">
+                    <div class="flex justify-between items-center text-[10px] pt-1 border-t border-white/10 text-gray-300">
                         <span>ጠቅላላ የተገኘ የሪፈራል ቦነስ:</span>
                         <span id="totalRefEarnings" class="text-amber-400 font-black font-mono">0.00 ብር</span>
                     </div>
@@ -1056,9 +1084,6 @@
             if (modal) modal.classList.add('hidden');
         }
 
-        /* =====================================================================
-           GAME LOADING TRANSITION (LOGO + "እባክዎ ትንሽ ይጠብቁ" ONLY)
-           ===================================================================== */
         function playGameLoadingThenRun(logoSymbol, gameNameAmharic, onCompleteCallback) {
             if (isGameLoading) return;
             isGameLoading = true;
@@ -1756,13 +1781,19 @@
                 updateWalletUI();
 
                 if (data.type === 'deposit') {
-                    addTransactionHistory('ዲፖዚት (ጸድቋል)', data.amount, 'income', 'completed');
+                    const updatedExisting = approveLatestPendingTransaction('deposit', data.amount, 'ዲፖዚት (ጸድቋል)');
+                    if (!updatedExisting) {
+                        addTransactionHistory('ዲፖዚት (ጸድቋል)', data.amount, 'income', 'completed');
+                    }
                     alert(`✅ የካርድ/ዲፖዚት የ ${data.amount} ብር ጥያቄዎ ጸድቋል!`);
                 } else if (data.type === 'bonus') {
                     addTransactionHistory('Az ቦነስ 🎁', data.amount, 'income', 'completed');
                     alert(`🎁 እንኳን ደስ አለዎት! የ ${data.amount} ብር ቦነስ ተሰጥቶዎታል!`);
                 } else if (data.type === 'withdraw' || data.type === 'withdrawal') {
-                    addTransactionHistory('ዊዝድሮዋል (ተፈጸመ)', data.amount, 'expense', 'completed');
+                    const updatedExisting = approveLatestPendingTransaction('withdraw', data.amount, 'ዊዝድሮዋል (ተፈጸመ)');
+                    if (!updatedExisting) {
+                        addTransactionHistory('ዊዝድሮዋል (ተፈጸመ)', data.amount, 'expense', 'completed');
+                    }
                     alert(`✅ የ ${data.amount} ብር ዊዝድሮዋል ጥያቄዎ ጸድቆ ተልኳል!`);
                 }
             });
@@ -1772,7 +1803,10 @@
                     walletBalance = parseFloat(data.balance) || 0;
                     updateWalletUI();
                 }
-                addTransactionHistory('ጥያቄ ተሰርዟል (ተመልሷል)', data.amount || 0, 'income', 'rejected');
+                const updatedExisting = rejectLatestPendingTransaction(data.amount);
+                if (!updatedExisting) {
+                    addTransactionHistory('ጥያቄ ተሰርዟል (ተመልሷል)', data.amount || 0, 'income', 'rejected');
+                }
                 alert(`❌ ጥያቄዎ ውድቅ ተደርጓል። ብሩ ወደ አካውንትዎ ተመልሷል።`);
             });
 
@@ -2024,6 +2058,50 @@
             if (transactionHistory.length > 120) transactionHistory.pop();
             localStorage.setItem(userHistoryKey, JSON.stringify(transactionHistory));
             renderHistoryUI();
+        }
+
+        function approveLatestPendingTransaction(category, approvedAmount, approvedTitle) {
+            const targetType = category === 'deposit' ? 'income' : 'expense';
+            const amtNum = Number(approvedAmount);
+            let idx = transactionHistory.findIndex(tx =>
+                tx.status === 'pending' &&
+                tx.type === targetType &&
+                (!Number.isFinite(amtNum) || Number(tx.amount) === amtNum)
+            );
+            if (idx === -1) {
+                idx = transactionHistory.findIndex(tx => tx.status === 'pending' && tx.type === targetType);
+            }
+            if (idx !== -1) {
+                transactionHistory[idx].title = approvedTitle;
+                if (Number.isFinite(amtNum) && amtNum > 0) {
+                    transactionHistory[idx].amount = amtNum;
+                }
+                transactionHistory[idx].status = 'completed';
+                localStorage.setItem(userHistoryKey, JSON.stringify(transactionHistory));
+                renderHistoryUI();
+                return true;
+            }
+            return false;
+        }
+
+        function rejectLatestPendingTransaction(rejectedAmount) {
+            const amtNum = Number(rejectedAmount);
+            let idx = transactionHistory.findIndex(tx =>
+                tx.status === 'pending' &&
+                (!Number.isFinite(amtNum) || Number(tx.amount) === amtNum)
+            );
+            if (idx === -1) {
+                idx = transactionHistory.findIndex(tx => tx.status === 'pending');
+            }
+            if (idx !== -1) {
+                transactionHistory[idx].title = 'ጥያቄ ተሰርዟል (ተመልሷል)';
+                transactionHistory[idx].type = 'income';
+                transactionHistory[idx].status = 'rejected';
+                localStorage.setItem(userHistoryKey, JSON.stringify(transactionHistory));
+                renderHistoryUI();
+                return true;
+            }
+            return false;
         }
 
         function renderHistoryUI() {
