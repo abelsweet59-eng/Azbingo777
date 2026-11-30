@@ -140,7 +140,10 @@
                     🔥 ሎቢ
                 </button>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
+                <button id="bingo-mini-balance" onclick="openHubWalletModal()" class="hidden text-[9px] px-2 py-0.5 rounded-full bg-emerald-950/90 text-emerald-300 border border-emerald-400/50 font-mono font-black whitespace-nowrap cursor-pointer">
+                    💰 0.00 ብር
+                </button>
                 <div id="connection-status" class="text-[9px] px-2 py-0.5 rounded-full bg-red-600 font-bold whitespace-nowrap">Connecting...</div>
                 <button id="admin-nav-btn" onclick="openAdminPanel()" class="hidden text-xs bg-red-900/80 text-red-200 px-2.5 py-1 rounded-lg border border-red-400/40 font-bold whitespace-nowrap shadow">🛡️ አድሚን</button>
             </div>
@@ -502,7 +505,10 @@
                             <div id="user-welcome-info" class="text-gray-200 font-bold text-[10px]">ሰላም ተጫዋች</div>
                             <div class="text-[8px] text-gray-400">1 ካርድ (10 ብር) ወይም 2 ካርድ (20 ብር)</div>
                         </div>
-                        <div class="text-right">
+                        <div class="flex items-center gap-1.5 text-right">
+                            <button id="bingo-card-mini-balance" onclick="openHubWalletModal()" class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-400/40 font-mono font-bold whitespace-nowrap cursor-pointer">
+                                💰 0.00 ብር
+                            </button>
                             <div id="reg-status-badge" class="text-[9px] font-black text-amber-400">60 ሰከንድ ይቀረዋል</div>
                         </div>
                     </div>
@@ -723,7 +729,7 @@
                 </div>
 
                 <div class="text-xs text-gray-300 p-2.5 bg-blue-950/60 rounded-xl border border-amber-500/45 space-y-2 shadow-lg">
-                    <div class="font-bold text-amber-300">🔒 የዲፖዚት እና ዊዝድሮዋል መቆጣጠሪያ</div>
+                    <div class="font-bold text-amber-300">🔒 የዲፖዚት እና ዊዝድሮዋል መቆጣጣሪያ</div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
                         <div class="space-y-1">
                             <div class="text-[10px] text-gray-300">ዲፖዚት (Deposit)</div>
@@ -741,7 +747,7 @@
                 </div>
 
                 <div class="text-xs text-gray-300 p-2.5 bg-blue-950/60 rounded-xl border border-amber-500/45 space-y-2 shadow-lg">
-                    <div class="font-bold text-amber-300">🤖 የቦቶች ብዛት መቆጣጠሪያ (Bot Count Config)</div>
+                    <div class="font-bold text-amber-300">🤖 የቦቶች ብዛት መቆጣጣሪያ (Bot Count Config)</div>
                     <div class="text-[10px] text-gray-300">በጨዋታው ውስጥ የሚታዩትን የቦቶች ዝቅተኛ እና ከፍተኛ ገደብ ያስተካክሉ</div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
@@ -1169,12 +1175,15 @@
         function syncHeaderForContext() {
             const hubBrand = document.getElementById('header-hub-brand');
             const lobbyBlinkBtn = document.getElementById('header-lobby-blink-btn');
+            const bingoMiniBal = document.getElementById('bingo-mini-balance');
             if (activeScreenContext === 'hub') {
                 if (hubBrand) hubBrand.classList.remove('hidden');
                 if (lobbyBlinkBtn) lobbyBlinkBtn.classList.add('hidden');
+                if (bingoMiniBal) bingoMiniBal.classList.add('hidden');
             } else {
                 if (hubBrand) hubBrand.classList.add('hidden');
                 if (lobbyBlinkBtn) lobbyBlinkBtn.classList.remove('hidden');
+                if (bingoMiniBal) bingoMiniBal.classList.remove('hidden');
             }
         }
 
@@ -2192,8 +2201,12 @@
             const formatted = Number(walletBalance || 0).toFixed(2);
             const hubBalEl = document.getElementById('hub-wallet-balance');
             const btnBalEl = document.getElementById('hub-wallet-btn-balance');
+            const bingoMiniBal = document.getElementById('bingo-mini-balance');
+            const bingoCardMiniBal = document.getElementById('bingo-card-mini-balance');
             if (hubBalEl) hubBalEl.innerText = formatted + " ብር";
             if (btnBalEl) btnBalEl.innerText = formatted + " ብር";
+            if (bingoMiniBal) bingoMiniBal.innerText = "💰 " + formatted + " ብር";
+            if (bingoCardMiniBal) bingoCardMiniBal.innerText = "💰 " + formatted + " ብር";
             localStorage.setItem(userLocalStorageKey, formatted);
         }
 
