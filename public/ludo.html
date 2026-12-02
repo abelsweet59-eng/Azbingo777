@@ -149,7 +149,6 @@
             border-color: #fde047;
             box-shadow: 0 0 14px rgba(250, 204, 21, 0.72);
         }
-        /* Enhanced spin effect while keeping dice position & movement in place */
         .seat-dice-box.rolling-pop {
             border-color: #ffffff;
             box-shadow: 0 0 22px rgba(255, 255, 255, 0.95), 0 0 32px rgba(250, 204, 21, 0.85);
@@ -594,6 +593,10 @@
             }
         }
 
+        function hasNumericUserId() {
+            return /^\d+$/.test(String(telegramUserId || '').trim());
+        }
+
         function formatCompactPlayerName(rawName, fallback = 'Player') {
             const cleaned = String(rawName || '')
                 .replace(/\(እርስዎ\)/g, '')
@@ -660,7 +663,7 @@
             const bal2 = document.getElementById('ludoLobbyBalanceDisplay');
             if (bal1) bal1.textContent = `${walletBalance.toFixed(2)} ብር`;
             if (bal2) bal2.textContent = `${walletBalance.toFixed(2)} ብር`;
-            if (socket && socket.connected) {
+            if (socket && socket.connected && hasNumericUserId()) {
                 socket.emit('registerRealUser', {
                     userId: telegramUserId,
                     username: userUsername,
@@ -668,6 +671,39 @@
                     balance: walletBalance
                 });
             }
+        }
+
+        async function fetchServerWalletBalance() {
+            if (!hasNumericUserId()) return;
+            try {
+                const resp = await fetch(`/api/game/wallet?userId=${encodeURIComponent(String(telegramUserId).trim())}`);
+                const data = await resp.json();
+                if (data && data.ok && typeof data.balance === 'number') {
+                    walletBalance = Number(data.balance.toFixed(2));
+                    localStorage.setItem(walletStorageKey, walletBalance.toFixed(2));
+                    const bal1 = document.getElementById('ludoBalanceDisplay');
+                    const bal2 = document.getElementById('ludoLobbyBalanceDisplay');
+                    if (bal1) bal1.textContent = `${walletBalance.toFixed(2)} ብር`;
+                    if (bal2) bal2.textContent = `${walletBalance.toFixed(2)} ብር`;
+                }
+            } catch (_) {}
+        }
+
+        async function executeSharedWalletApi(actionType, extra = {}) {
+            if (!hasNumericUserId()) {
+                return { ok: false, balance: walletBalance, message: "⚠️ የተጠቃሚ ID በሰርቨር አልተመዘገበም!" };
+            }
+            const resp = await fetch('/api/game/wallet/action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: String(telegramUserId).trim(),
+                    game: 'ludo',
+                    actionType,
+                    ...extra
+                })
+            });
+            return resp.json();
         }
 
         function appendTxHistory(title, amount, type) {
@@ -936,10 +972,28 @@
             });
         }
 
-        function charge50Birr(reason) {
+        async function charge50Birr(reason) {
             if (walletBalance < LUDO_ENTRY_FEE) {
                 openLudoModal('⚠️', 'በቂ ሂሳብ የለም', `50.00 ብር ያስፈልጋል። የአሁኑ ሂሳብ: ${walletBalance.toFixed(2)} ብር`);
                 return false;
+            }
+            if (hasNumericUserId()) {
+                try {
+                    const res = await executeSharedWalletApi('debit', { amount: LUDO_ENTRY_FEE });
+                    if (!res || !res.ok) {
+                        walletBalance = Number((res && res.balance !== undefined ? res.balance : walletBalance).toFixed(2));
+                        updateWalletDisplay();
+                        openLudoModal('⚠️', 'ክፍያ አልተሳካም', (res && res.message) || 'በቂ ሂሳብ የለም!');
+                        return false;
+                    }
+                    walletBalance = Number(res.balance.toFixed(2));
+                    updateWalletDisplay();
+                    appendTxHistory(reason, LUDO_ENTRY_FEE, 'expense');
+                    return true;
+                } catch (_) {
+                    openLudoModal('⚠️', 'የኔትወርክ ችግር', 'ከሰርቨር ዋሌት ጋር ማገናኘት አልተቻለም፤ እንደገና ይሞክሩ።');
+                    return false;
+                }
             }
             walletBalance = Number((walletBalance - LUDO_ENTRY_FEE).toFixed(2));
             updateWalletDisplay();
@@ -1070,9 +1124,10 @@
                     {
                         label: 'አዎ • 50 ብር ቁረጥና ጀምር',
                         cls: 'flex-1 py-2.5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-black text-xs shadow cursor-pointer',
-                        onClick: () => {
+                        onClick: async () => {
                             closeLudoModal();
-                            if (!charge50Birr(`AZ Ludo ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`)) return;
+                            const paid = await charge50Birr(`AZ Ludo ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`);
+                            if (!paid) return;
                             beginLudoBoardMatch(ludoMatchedRealPlayers, ludoSelectedColor);
                             emitLudoLiveSync();
                         }
@@ -1081,13 +1136,14 @@
             );
         }
 
-        function reservePendingColorAndWatchLive() {
+        async function reservePendingColorAndWatchLive() {
             if (getOccupiedColorsSet().has(ludoSelectedColor)) {
                 alert("⚠️ ይህ ቀለም/ካርድ ተይዟል፤ ሌላ ይምረጡ!");
                 return;
             }
             if (!isUserInPendingQueue()) {
-                if (!charge50Birr(`AZ Ludo Pending ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`)) return;
+                const paid = await charge50Birr(`AZ Ludo Pending ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`);
+                if (!paid) return;
                 const label = (userUsername && userUsername !== '@player') ? userUsername : userFullName;
                 ludoPendingQueue.push({
                     userId: String(telegramUserId),
@@ -1335,16 +1391,40 @@
                             ludoMatchState.status = 'finished';
                             ludoMatchState.winner = { ...player, prize: potWon };
 
-                            // Credit prize even if the real player was on autoPilot when winning
                             const isMeWinner = String(player.userId) === String(telegramUserId);
                             if (isMeWinner) {
-                                walletBalance = Number((walletBalance + potWon).toFixed(2));
-                                updateWalletDisplay();
-                                appendTxHistory(
-                                    player.autoPilot ? 'AZ Ludo ሽልማት (Auto-Play) 🏆' : 'AZ Ludo ሽልማት 🏆',
-                                    potWon,
-                                    'income'
-                                );
+                                if (hasNumericUserId()) {
+                                    executeSharedWalletApi('credit', { amount: potWon }).then((res) => {
+                                        if (res && res.ok && typeof res.balance === 'number') {
+                                            walletBalance = Number(res.balance.toFixed(2));
+                                        } else {
+                                            walletBalance = Number((walletBalance + potWon).toFixed(2));
+                                        }
+                                        updateWalletDisplay();
+                                        appendTxHistory(
+                                            player.autoPilot ? 'AZ Ludo ሽልማት (Auto-Play) 🏆' : 'AZ Ludo ሽልማት 🏆',
+                                            potWon,
+                                            'income'
+                                        );
+                                        renderLudoHudPods();
+                                    }).catch(() => {
+                                        walletBalance = Number((walletBalance + potWon).toFixed(2));
+                                        updateWalletDisplay();
+                                        appendTxHistory(
+                                            player.autoPilot ? 'AZ Ludo ሽልማት (Auto-Play) 🏆' : 'AZ Ludo ሽልማት 🏆',
+                                            potWon,
+                                            'income'
+                                        );
+                                    });
+                                } else {
+                                    walletBalance = Number((walletBalance + potWon).toFixed(2));
+                                    updateWalletDisplay();
+                                    appendTxHistory(
+                                        player.autoPilot ? 'AZ Ludo ሽልማት (Auto-Play) 🏆' : 'AZ Ludo ሽልማት 🏆',
+                                        potWon,
+                                        'income'
+                                    );
+                                }
                             }
 
                             promotePendingPlayersAndStartNextRound(player.id);
@@ -1419,7 +1499,6 @@
             const activeP = ludoMatchState.players[ludoMatchState.turnIndex];
             if (!activeP || activeP.color !== seatColor || String(activeP.userId) !== String(telegramUserId)) return;
 
-            // Reconnect / manual action immediately restores human control
             if (activeP.autoPilot) {
                 activeP.autoPilot = false;
             }
@@ -1481,7 +1560,6 @@
             stopTurnTimer();
             if (ludoMatchState.status !== 'playing' || ludoIsAnimating) return;
 
-            // Put player on autoPilot under their own name so game never stalls & wins still credit
             if (targetPlayer.isReal) {
                 targetPlayer.autoPilot = true;
             }
@@ -1514,7 +1592,6 @@
             const hostReal = ludoMatchState.players.find(p => p.isReal);
             const amIHost = hostReal && String(hostReal.userId) === String(telegramUserId);
 
-            // Medium bot or disconnected/auto-piloted real player handled smoothly
             if (!activeP.isReal || activeP.autoPilot) {
                 if (!amIHost && String(activeP.userId) !== String(telegramUserId)) return;
                 ludoAiTimer = setTimeout(() => {
@@ -1541,7 +1618,6 @@
                 return;
             }
 
-            // Active real player: 15s thinking time + 5s countdown + auto-skip/auto-move
             ludoTurnSecondsRemaining = LUDO_THINK_SECONDS;
             ludoInGraceCountdown = false;
             renderLudoHudPods();
@@ -1965,20 +2041,25 @@
         window.addEventListener('DOMContentLoaded', () => {
             if (!enforceLudoAdminLock()) return;
 
+            fetchServerWalletBalance().then(() => {
+                renderLudoLobbyMenu();
+                renderLudoAll();
+            });
             renderLudoLobbyMenu();
             renderLudoAll();
 
             socket.on('connect', () => {
                 const badge = document.getElementById('ludoConnectionBadge');
                 if (badge) badge.textContent = '4P • 50 ብር • LIVE SYNC';
-                socket.emit('registerRealUser', {
-                    userId: telegramUserId,
-                    username: userUsername,
-                    fullName: userFullName,
-                    balance: walletBalance
-                });
+                if (hasNumericUserId()) {
+                    socket.emit('registerRealUser', {
+                        userId: telegramUserId,
+                        username: userUsername,
+                        fullName: userFullName,
+                        balance: walletBalance
+                    });
+                }
 
-                // On reconnect, clear self autoPilot so user reclaims control of their seat
                 let reclaimed = false;
                 ludoMatchState.players.forEach(pl => {
                     if (String(pl.userId) === String(telegramUserId) && pl.autoPilot) {
@@ -2032,6 +2113,15 @@
                 if (data && data.balance !== undefined) {
                     walletBalance = parseFloat(data.balance) || 0;
                     updateWalletDisplay();
+                }
+            });
+
+            socket.on('ludoBalanceUpdated', (data) => {
+                if (data && String(data.userId) === String(telegramUserId) && data.balance !== undefined) {
+                    walletBalance = Number((parseFloat(data.balance) || 0).toFixed(2));
+                    updateWalletDisplay();
+                    renderLudoHudPods();
+                    renderLudoLobbyMenu();
                 }
             });
         });
