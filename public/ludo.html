@@ -409,7 +409,7 @@
                     🔴 ጨዋታ ተጀምሯል • ኦንላይን ሆነው ማየት እና Pending ካርድ መያዝ ይችላሉ
                 </div>
                 <p class="leading-snug text-amber-100/95">
-                    አሁን ያለው ዙር እየተካሄደ ስለሆነ የመረጡትን ቀለም/ካርድ በ Pending ይይዛሉ። ጨዋታው ሲያልቅ ቅድሚያ ቦቶቹ እየቀነሱ በሪል ተጫዋች ይተካሉ!
+                    አሁን ያለው ዙር እየተካሄደ ስለሆነ የመረጡትን ቀለም/ካርድ በ Pending ይይዛሉ። በሚቀጥለው ራውንድ በስርዓት የጨዋታው አጫዋቾች እየወጡ እውነተኛ ተጫዋች ይተካል!
                 </p>
             </div>
 
@@ -424,7 +424,7 @@
             <div class="bg-[#0b1b4a]/90 border border-cyan-400/40 rounded-xl p-2.5 space-y-1.5 text-[10px]">
                 <div class="flex justify-between items-center font-bold">
                     <span class="text-slate-300">የአሁኑ ተጫዋቾች:</span>
-                    <span id="ludoLobbyRosterSummary" class="text-amber-300">1 Real + 3 MedBot</span>
+                    <span id="ludoLobbyRosterSummary" class="text-amber-300">1 Real + 3 አጫዋች</span>
                 </div>
                 <div class="flex justify-between items-center font-bold">
                     <span class="text-slate-300">Pending ተጠባባቂዎች:</span>
@@ -487,7 +487,7 @@
                 <div class="flex items-center gap-1 font-extrabold text-amber-200">
                     <span>🎫 50 ብር</span>
                     <span class="text-slate-400">•</span>
-                    <span id="ludoRosterBadge" class="text-cyan-300">1 Real + 3 MedBot</span>
+                    <span id="ludoRosterBadge" class="text-cyan-300">1 Real + 3 አጫዋች</span>
                 </div>
 
                 <div class="pot-pill rounded-full px-2.5 py-0.5 font-black text-[11px] tracking-tight">
@@ -505,7 +505,7 @@
 
             <section id="ludoStandbyNotice" class="hidden bg-amber-950/85 border border-amber-400/80 rounded-xl p-2 text-[10px] text-amber-100">
                 <div class="font-black text-amber-300 flex items-center justify-between">
-                    <span>⏳ PENDING / WATCHING • ጨዋታው ሲያልቅ ቦት ተቀንሶ ይገባሉ</span>
+                    <span>⏳ PENDING / WATCHING • በሚቀጥለው ራውንድ በስርዓት ይገባሉ</span>
                     <span id="ludoStandbyColorBadge" class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black">RED</span>
                 </div>
             </section>
@@ -597,13 +597,17 @@
             return /^\d+$/.test(String(telegramUserId || '').trim());
         }
 
-        function formatCompactPlayerName(rawName, fallback = 'Player') {
+        function formatCompactPlayerName(rawName, fallback = 'አጫዋች') {
             const cleaned = String(rawName || '')
                 .replace(/\(እርስዎ\)/g, '')
-                .replace(/\[Medium\]/gi, '')
+                .replace(/\[(Medium|Hard|Very Hard|Easy|Very Easy)\]/gi, '')
                 .trim();
 
             if (!cleaned) return fallback;
+
+            if (cleaned.startsWith('አጫዋች ')) {
+                return cleaned;
+            }
 
             if (cleaned.startsWith('@')) {
                 const handle = cleaned.slice(0, 10);
@@ -743,6 +747,7 @@
         const LUDO_OUTER_TRACK_LEN = 52;
         const LUDO_GOAL_STEP = 56;
         const LUDO_SEAT_ORDER = ['red', 'green', 'yellow', 'blue'];
+        const LUDO_MAX_PENDING_SLOTS = 3;
 
         const LUDO_THINK_SECONDS = 15;
         const LUDO_GRACE_COUNTDOWN_SECONDS = 5;
@@ -782,7 +787,7 @@
         const LUDO_DICE_FACE_PIPS = {
             1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
         };
-        const LUDO_MEDIUM_BOT_NAMES = ['Dawit', 'Hana', 'Selam', 'Bereket'];
+        const LUDO_SYSTEM_PLAYER_NAMES = ['አጫዋች አንድ', 'አጫዋች ሁለት', 'አጫዋች ሶስት', 'አጫዋች አራት'];
 
         let ludoSoundEnabled = true;
         let ludoIsAnimating = false;
@@ -806,6 +811,15 @@
 
         function makeFreshTokens() {
             return [0, 1, 2, 3].map(id => ({ id, progress: -1 }));
+        }
+
+        function getRealPlayersCount(playersList = ludoMatchState.players) {
+            return (Array.isArray(playersList) ? playersList : []).filter(p => p && p.isReal).length;
+        }
+
+        function getActiveBotDifficulty(playersList = ludoMatchState.players) {
+            const realCount = getRealPlayersCount(playersList);
+            return realCount <= 1 ? 'VERY_HARD' : 'VERY_EASY';
         }
 
         function stopDiceFaceCycling() {
@@ -892,11 +906,11 @@
                     seatMap.set(seatColor, othersReal[realIdx]);
                     realIdx++;
                 } else {
-                    const bName = LUDO_MEDIUM_BOT_NAMES[botIdx % LUDO_MEDIUM_BOT_NAMES.length];
+                    const sysName = LUDO_SYSTEM_PLAYER_NAMES[botIdx % LUDO_SYSTEM_PLAYER_NAMES.length];
                     seatMap.set(seatColor, {
-                        userId: `medbot_${botIdx + 1}`,
-                        name: bName,
-                        shortName: formatCompactPlayerName(bName, 'Bot'),
+                        userId: `sys_player_${botIdx + 1}`,
+                        name: sysName,
+                        shortName: sysName,
                         isReal: false,
                         isHuman: false,
                         autoPilot: false
@@ -935,6 +949,12 @@
 
         function isUserInPendingQueue() {
             return ludoPendingQueue.some(q => String(q.userId) === String(telegramUserId));
+        }
+
+        function getAvailablePendingSlotsCount() {
+            const botSlotsInMatch = ludoMatchState.players.filter(p => !p.isReal).length;
+            const maxSlots = Math.min(LUDO_MAX_PENDING_SLOTS, Math.max(0, botSlotsInMatch));
+            return Math.max(0, maxSlots - ludoPendingQueue.length);
         }
 
         function getOccupiedColorsSet() {
@@ -1051,10 +1071,10 @@
                 actFresh.classList.toggle('grid', !isRunning);
             }
 
-            const realCount = ludoMatchState.players.filter(p => p.isReal).length;
+            const realCount = getRealPlayersCount(ludoMatchState.players);
             const botCount = ludoMatchState.players.length - realCount;
             const rosterEl = document.getElementById('ludoLobbyRosterSummary');
-            if (rosterEl) rosterEl.textContent = `${realCount} Real + ${botCount} MedBot`;
+            if (rosterEl) rosterEl.textContent = `${realCount} Real + ${botCount} አጫዋች`;
 
             const pendEl = document.getElementById('ludoLobbyPendingCount');
             if (pendEl) pendEl.textContent = `${ludoPendingQueue.length} ተጫዋቾች`;
@@ -1103,16 +1123,38 @@
                 alert("⚠️ ይህ ቀለም/ካርድ ተይዟል፤ ሌላ ይምረጡ!");
                 return;
             }
-            const otherRealCount = ludoMatchState.players.filter(p => p.isReal && String(p.userId) !== String(telegramUserId)).length;
-            const missingRealCount = Math.max(0, 3 - otherRealCount);
+
+            // ራስን ጨምሮ በጠረጴዛው ያሉ የእውነተኛ ተጫዋቾች ብዛት (1 እስከ 4)
+            const currentRealCount = Math.min(4, Math.max(1, getRealPlayersCount(ludoMatchState.players) + (ludoMatchState.players.some(p => p.isReal && String(p.userId) === String(telegramUserId)) ? 0 : 1)));
+            const missingSlots = Math.max(0, 4 - currentRealCount);
+
+            const startMatchDirectly = async () => {
+                const paid = await charge50Birr(`AZ Ludo ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`);
+                if (!paid) return;
+                beginLudoBoardMatch(ludoMatchedRealPlayers, ludoSelectedColor);
+                emitLudoLiveSync();
+            };
+
+            // 4 እውነተኛ ተጫዋቾች ሲሆኑ ያለ ማስጠንቀቂያ ቀጥታ ቆርጦ ወደ ጌሙ ይገባል
+            if (currentRealCount >= 4 || missingSlots === 0) {
+                startMatchDirectly();
+                return;
+            }
+
+            let noticeText = '';
+            if (currentRealCount === 1) {
+                noticeText = 'የቀሩት ሶስቱ ቦታዎች በጨዋታው አጫዋች ይሞላሉ።';
+            } else if (currentRealCount === 2) {
+                noticeText = 'ሁለት የጨዋታው አጫዋች ይኖራል፤ ይቀጥል?';
+            } else if (currentRealCount === 3) {
+                noticeText = '2 እውነተኛ ተጫዋቾች አሉ፤ የቀረው 1 አጫዋች ይኖረዋል። ትስማማለህ?';
+            }
 
             openLudoModal(
                 '🎲',
                 '50 ብር ከመቆረጡ በፊት ማረጋገጫ',
                 `የመረጡት ቀለም/ካርድ: ${LUDO_COLOR_PALETTE[ludoSelectedColor].labelAm}\n` +
-                (missingRealCount > 0
-                    ? `⚠️ ሙሉ እውነተኛ ተጫዋች የለም። የቀሩትን ${missingRealCount} ቦታዎች መሃከለኛ (Medium) ቦቶች ይሞላሉ።\n`
-                    : `✅ 3 ሌሎች እውነተኛ ተጫዋቾች አሉ።\n`) +
+                `${noticeText}\n` +
                 `ከ Central Wallet 50.00 ብር ተቆርጦ ጨዋታው ይጀምር?`,
                 null,
                 [
@@ -1122,14 +1164,11 @@
                         onClick: () => closeLudoModal()
                     },
                     {
-                        label: 'አዎ • 50 ብር ቁረጥና ጀምር',
+                        label: currentRealCount === 3 ? 'እስማማለሁ • ጀምር' : 'አዎ • 50 ብር ቁረጥና ጀምር',
                         cls: 'flex-1 py-2.5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-black text-xs shadow cursor-pointer',
                         onClick: async () => {
                             closeLudoModal();
-                            const paid = await charge50Birr(`AZ Ludo ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`);
-                            if (!paid) return;
-                            beginLudoBoardMatch(ludoMatchedRealPlayers, ludoSelectedColor);
-                            emitLudoLiveSync();
+                            await startMatchDirectly();
                         }
                     }
                 ]
@@ -1142,6 +1181,10 @@
                 return;
             }
             if (!isUserInPendingQueue()) {
+                if (getAvailablePendingSlotsCount() <= 0) {
+                    openLudoModal('⏳', 'ለጊዜው ቤቱ ሞልቷል', 'ለጊዜው ቤቱ ሞልቷል እዚሁ ይጠብቁ');
+                    return;
+                }
                 const paid = await charge50Birr(`AZ Ludo Pending ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`);
                 if (!paid) return;
                 const label = (userUsername && userUsername !== '@player') ? userUsername : userFullName;
@@ -1211,6 +1254,7 @@
             if (ludoPendingQueue.length === 0) return;
 
             const pendingBatch = ludoPendingQueue.splice(0, 3);
+            let botNameCounter = 0;
             pendingBatch.forEach((pq) => {
                 let replaceIdx = ludoMatchState.players.findIndex(p => !p.isReal && p.id !== winnerId);
                 if (replaceIdx === -1) {
@@ -1238,7 +1282,13 @@
                 }
             });
 
-            ludoMatchState.players.forEach(p => {
+            ludoMatchState.players.forEach((p) => {
+                if (!p.isReal) {
+                    const sysLabel = LUDO_SYSTEM_PLAYER_NAMES[botNameCounter % LUDO_SYSTEM_PLAYER_NAMES.length];
+                    p.name = sysLabel;
+                    p.shortName = sysLabel;
+                    botNameCounter++;
+                }
                 p.tokens = makeFreshTokens();
                 p.consecutiveSixes = 0;
                 p.lastDice = 5;
@@ -1436,7 +1486,7 @@
                                 isMeWinner ? 'እንኳን ደስ አለዎት! አሸንፈዋል!' : `${player.shortName} (${player.color.toUpperCase()}) አሸነፈ!`,
                                 isMeWinner
                                     ? `የ ${potWon} ብር ሽልማት ወደ አካውንትዎ ገብቷል!\nአዲስ ሂሳብ: ${walletBalance.toFixed(2)} ብር`
-                                    : `${player.shortName} የ ${potWon} ብር ፖት አሸንፏል። Pending ተጫዋቾች በቦት ቦታ ተተክተዋል።`
+                                    : `${player.shortName} የ ${potWon} ብር ፖት አሸንፏል። Pending ተጫዋቾች በቀጣይ ራውንድ በስርዓት ገብተዋል።`
                             );
                             return;
                         }
@@ -1524,33 +1574,86 @@
             animateLudoTokenStepByStep(activeP, tokenId, ludoMatchState.lastDice);
         }
 
-        function chooseMediumBotToken(botPlayer, validTokens, diceVal) {
+        // 1 እውነተኛ ተጫዋች ብቻ ሲኖር = VERY_HARD | ከ1 በላይ እውነተኛ ተጫዋቾች ሲኖሩ = VERY_EASY
+        function chooseSystemPlayerToken(sysPlayer, validTokens, diceVal) {
+            const difficulty = getActiveBotDifficulty(ludoMatchState.players);
+
+            if (difficulty === 'VERY_EASY') {
+                // በጣም ቀላል፡ መብላት/መጠበቅ ሳያስቀድም በዘፈቀደ ወይም ዝቅተኛ ነጥብ ያለውን ይመርጣል
+                const shuffled = [...validTokens].sort(() => Math.random() - 0.5);
+                let weakest = shuffled[0];
+                let lowestScore = Infinity;
+
+                shuffled.forEach((tok) => {
+                    let score = Math.random() * 50;
+                    const targetProg = tok.progress === -1 ? 0 : tok.progress + diceVal;
+                    if (targetProg === LUDO_GOAL_STEP) score += 20;
+                    if (targetProg >= 0 && targetProg <= 50) {
+                        const [tr, tc] = resolveLudoBoardCoords(sysPlayer.color, targetProg);
+                        const key = `${tr},${tc}`;
+                        ludoMatchState.players.forEach((opp) => {
+                            if (opp.id === sysPlayer.id) return;
+                            opp.tokens.forEach((ot) => {
+                                if (ot.progress >= 0 && ot.progress <= 50 && !LUDO_SAFE_CELL_KEYS.has(key)) {
+                                    const [or, oc] = resolveLudoBoardCoords(opp.color, ot.progress);
+                                    if (or === tr && oc === tc) score += 35; // ቀላል ስለሆነ መብላትን አይገፋፋም
+                                }
+                            });
+                        });
+                    }
+                    if (score < lowestScore) {
+                        lowestScore = score;
+                        weakest = tok;
+                    }
+                });
+                return weakest;
+            }
+
+            // VERY_HARD (1 እውነተኛ ተጫዋች ብቻ ሲኖር)
             let bestToken = validTokens[0];
-            let bestScore = -999;
+            let bestScore = -9999;
 
             validTokens.forEach((tok) => {
                 let score = 0;
                 const targetProg = tok.progress === -1 ? 0 : tok.progress + diceVal;
-                if (tok.progress === -1 && diceVal === 6) score += 45;
-                if (targetProg === LUDO_GOAL_STEP) score += 85;
-                if (targetProg >= 51) score += 25;
+                if (tok.progress === -1 && diceVal === 6) score += 90;
+                if (targetProg === LUDO_GOAL_STEP) score += 160;
+                if (targetProg >= 51) score += 55;
+
+                if (tok.progress >= 0 && tok.progress <= 50) {
+                    const [curR, curC] = resolveLudoBoardCoords(sysPlayer.color, tok.progress);
+                    const curKey = `${curR},${curC}`;
+                    if (!LUDO_SAFE_CELL_KEYS.has(curKey)) {
+                        const isThreatened = ludoMatchState.players.some((opp) => {
+                            if (opp.id === sysPlayer.id) return false;
+                            return opp.tokens.some((ot) => {
+                                if (ot.progress < 0 || ot.progress > 50) return false;
+                                const [or, oc] = resolveLudoBoardCoords(opp.color, ot.progress);
+                                const dist = Math.abs(or - curR) + Math.abs(oc - curC);
+                                return dist >= 1 && dist <= 6;
+                            });
+                        });
+                        if (isThreatened) score += 80; // አደጋ ላይ ያለ ቶከንን ማምለጥ
+                    }
+                }
 
                 if (targetProg >= 0 && targetProg <= 50) {
-                    const [tr, tc] = resolveLudoBoardCoords(botPlayer.color, targetProg);
+                    const [tr, tc] = resolveLudoBoardCoords(sysPlayer.color, targetProg);
                     const key = `${tr},${tc}`;
-                    if (LUDO_SAFE_CELL_KEYS.has(key)) score += 22;
+                    if (LUDO_SAFE_CELL_KEYS.has(key)) score += 65;
 
                     ludoMatchState.players.forEach((opp) => {
-                        if (opp.id === botPlayer.id) return;
+                        if (opp.id === sysPlayer.id) return;
                         opp.tokens.forEach((ot) => {
                             if (ot.progress >= 0 && ot.progress <= 50 && !LUDO_SAFE_CELL_KEYS.has(key)) {
                                 const [or, oc] = resolveLudoBoardCoords(opp.color, ot.progress);
-                                if (or === tr && oc === tc) score += 70;
+                                if (or === tr && oc === tc) score += 150; // ተቃራኒ ቶከን መብላት
                             }
                         });
                     });
                 }
-                score += tok.progress * 0.25 + (Math.random() * 24);
+
+                score += targetProg * 0.8 + (Math.random() * 6);
                 if (score > bestScore) { bestScore = score; bestToken = tok; }
             });
             return bestToken;
@@ -1567,7 +1670,7 @@
             if (ludoMatchState.awaitingMove && ludoMatchState.lastDice !== null) {
                 const valid = targetPlayer.tokens.filter(t => isLudoTokenMovable(t, ludoMatchState.lastDice));
                 if (valid.length > 0) {
-                    const chosen = chooseMediumBotToken(targetPlayer, valid, ludoMatchState.lastDice);
+                    const chosen = chooseSystemPlayerToken(targetPlayer, valid, ludoMatchState.lastDice);
                     animateLudoTokenStepByStep(targetPlayer, chosen.id, ludoMatchState.lastDice);
                 } else {
                     nextLudoPlayerTurn();
@@ -1576,7 +1679,7 @@
             }
 
             executeRollForPlayer(targetPlayer, (rolled, movableTokens) => {
-                const chosen = chooseMediumBotToken(targetPlayer, movableTokens, rolled);
+                const chosen = chooseSystemPlayerToken(targetPlayer, movableTokens, rolled);
                 animateLudoTokenStepByStep(targetPlayer, chosen.id, rolled);
             });
         }
@@ -1602,7 +1705,7 @@
                     if (cur.awaitingMove || ludoMatchState.awaitingMove) {
                         const valid = cur.tokens.filter(t => isLudoTokenMovable(t, ludoMatchState.lastDice));
                         if (valid.length === 0) { nextLudoPlayerTurn(); return; }
-                        const chosen = chooseMediumBotToken(cur, valid, ludoMatchState.lastDice);
+                        const chosen = chooseSystemPlayerToken(cur, valid, ludoMatchState.lastDice);
                         animateLudoTokenStepByStep(cur, chosen.id, ludoMatchState.lastDice);
                         return;
                     }
@@ -1610,7 +1713,7 @@
                     executeRollForPlayer(cur, (rolled, movableTokens) => {
                         ludoAiTimer = setTimeout(() => {
                             if (ludoMatchState.status !== 'playing') return;
-                            const chosen = chooseMediumBotToken(cur, movableTokens, rolled);
+                            const chosen = chooseSystemPlayerToken(cur, movableTokens, rolled);
                             animateLudoTokenStepByStep(cur, chosen.id, rolled);
                         }, 650);
                     });
@@ -1816,9 +1919,9 @@
 
             const badge = document.getElementById('ludoRosterBadge');
             if (badge) {
-                const realCount = ludoMatchState.players.filter(p => p.isReal).length;
+                const realCount = getRealPlayersCount(ludoMatchState.players);
                 const botCount = ludoMatchState.players.length - realCount;
-                badge.textContent = `${realCount} Real + ${botCount} MedBot`;
+                badge.textContent = `${realCount} Real + ${botCount} አጫዋች`;
             }
 
             const inQueue = isUserInPendingQueue();
@@ -1843,10 +1946,10 @@
                 const homeCount = p.tokens.filter(t => t.progress === LUDO_GOAL_STEP).length;
                 const activeCount = p.tokens.filter(t => t.progress >= 0 && t.progress < LUDO_GOAL_STEP).length;
                 const pal = LUDO_COLOR_PALETTE[p.color];
-                const displayName = formatCompactPlayerName(p.shortName || p.name, 'Player');
+                const displayName = formatCompactPlayerName(p.shortName || p.name, 'አጫዋች');
                 const initial = displayName.replace(/^@/, '').charAt(0).toUpperCase() || 'P';
 
-                let tagText = p.isReal ? (p.autoPilot ? 'AUTO' : 'REAL') : 'BOT';
+                let tagText = p.isReal ? (p.autoPilot ? 'AUTO' : 'REAL') : 'አጫዋች';
                 if (isTurn && p.isReal && !p.autoPilot && !ludoIsAnimating) {
                     tagText = ludoInGraceCountdown ? `SKIP ${ludoTurnSecondsRemaining}s` : `${ludoTurnSecondsRemaining}s`;
                 }
@@ -1884,7 +1987,7 @@
             if (ludoMatchState.winner) {
                 banner.textContent = `🏆 አሸናፊ: ${ludoMatchState.winner.shortName} (${ludoMatchState.winner.prize} ብር)`;
             } else if (inQueue) {
-                banner.textContent = `⏳ በ Pending ላይ (${ludoSelectedColor.toUpperCase()}) — ጨዋታው ሲያልቅ ቦት ተቀንሶ ይገባሉ`;
+                banner.textContent = `⏳ በ Pending ላይ (${ludoSelectedColor.toUpperCase()}) — በሚቀጥለው ራውንድ በስርዓት ይገባሉ`;
             } else if (ludoIsAnimating && ludoActiveHoppingToken) {
                 const hoppingPlayer = ludoMatchState.players.find(pl => pl.id === ludoActiveHoppingToken.playerId);
                 banner.textContent = `👣 ${hoppingPlayer ? hoppingPlayer.shortName : ''} በትክክል ${ludoMatchState.lastDice} ቤት እየተራመደ ነው...`;
@@ -2082,14 +2185,15 @@
                 if (Array.isArray(synced.players) && synced.players.length > 0) {
                     ludoMatchState.matchId = synced.matchId || ludoMatchState.matchId;
                     ludoMatchState.status = synced.status || ludoMatchState.status;
-                    ludoMatchState.players = synced.players.map(pl => {
-                        const rawSyncedLabel = (pl.username && pl.username !== '@player')
-                            ? pl.username
-                            : (pl.shortName || pl.name || 'Player');
+                    ludoMatchState.players = synced.players.map((pl, idx) => {
                         const isMe = String(pl.userId) === String(telegramUserId);
+                        const defaultSysName = LUDO_SYSTEM_PLAYER_NAMES[idx % LUDO_SYSTEM_PLAYER_NAMES.length];
+                        const rawSyncedLabel = pl.isReal
+                            ? ((pl.username && pl.username !== '@player') ? pl.username : (pl.shortName || pl.name || defaultSysName))
+                            : defaultSysName;
                         return {
                             ...pl,
-                            shortName: formatCompactPlayerName(rawSyncedLabel, 'Player'),
+                            shortName: pl.isReal ? formatCompactPlayerName(rawSyncedLabel, defaultSysName) : defaultSysName,
                             lastDice: pl.lastDice || 5,
                             autoPilot: isMe && socket.connected ? false : Boolean(pl.autoPilot),
                             isHuman: isMe
