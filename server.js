@@ -40,7 +40,10 @@ let ludoLiveState = {
     lastDice: 5,
     awaitingMove: false,
     winner: null,
-    pendingQueue: []
+    pendingQueue: [],
+    preStartSeconds: 0,
+    preStartOpenSeatAvailable: false,
+    preStartPromotedCount: 0
 };
 
 function sanitizeLudoPlayersForSync(playersArr = []) {
@@ -2200,6 +2203,18 @@ io.on('connection', (socket) => {
             ? sanitizeLudoPlayersForSync(synced.players)
             : (ludoLiveState.players || []);
 
+        const nextPreStartSeconds = typeof synced.preStartSeconds === 'number'
+            ? Math.max(0, Math.floor(synced.preStartSeconds))
+            : (ludoLiveState.preStartSeconds || 0);
+
+        const nextPreStartOpenSeatAvailable = synced.preStartOpenSeatAvailable !== undefined
+            ? Boolean(synced.preStartOpenSeatAvailable)
+            : Boolean(ludoLiveState.preStartOpenSeatAvailable);
+
+        const nextPreStartPromotedCount = typeof synced.preStartPromotedCount === 'number'
+            ? Math.max(0, Math.floor(synced.preStartPromotedCount))
+            : (ludoLiveState.preStartPromotedCount || 0);
+
         ludoLiveState = {
             matchId: synced.matchId || ludoLiveState.matchId,
             status: synced.status || ludoLiveState.status,
@@ -2208,7 +2223,10 @@ io.on('connection', (socket) => {
             lastDice: synced.lastDice !== undefined ? synced.lastDice : (ludoLiveState.lastDice || 5),
             awaitingMove: Boolean(synced.awaitingMove),
             winner: synced.winner || null,
-            pendingQueue: nextPendingQueue
+            pendingQueue: nextPendingQueue,
+            preStartSeconds: nextPreStartSeconds,
+            preStartOpenSeatAvailable: nextPreStartOpenSeatAvailable,
+            preStartPromotedCount: nextPreStartPromotedCount
         };
 
         socket.broadcast.emit('ludoSyncState', ludoLiveState);
