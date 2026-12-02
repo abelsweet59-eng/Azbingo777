@@ -431,6 +431,58 @@ function findActiveSocketForUser(userId, preferredSocketId = null) {
     return io.sockets.sockets.get(matched.socketId) || null;
 }
 
+function getUserRoundCardsForCurrentRound(userId) {
+    const cleanId = String(userId || '').trim();
+    if (!cleanId) return [];
+    const collected = new Set();
+    Object.values(globalRoom.playerRoundCards).forEach(entry => {
+        if (entry && String(entry.userId || '').trim() === cleanId && Array.isArray(entry.cards)) {
+            entry.cards.forEach(c => collected.add(Number(c)));
+        }
+    });
+    return Array.from(collected);
+}
+
+function rebindUserRoundCardsToSocket(userId, newSocketId, fallbackUsername = null) {
+    const cleanId = String(userId || '').trim();
+    if (!cleanId || !newSocketId) return [];
+
+    const collectedCards = new Set();
+    let resolvedUsername = fallbackUsername || 'ተጫዋች';
+
+    Object.entries(globalRoom.playerRoundCards).forEach(([oldSocketId, entry]) => {
+        if (!entry) return;
+        if (String(entry.userId || '').trim() === cleanId) {
+            if (Array.isArray(entry.cards)) {
+                entry.cards.forEach(c => collectedCards.add(Number(c)));
+            }
+            if (entry.username) resolvedUsername = entry.username;
+            if (oldSocketId !== newSocketId) {
+                delete globalRoom.playerRoundCards[oldSocketId];
+            }
+        }
+    });
+
+    if (collectedCards.size > 0) {
+        globalRoom.playerRoundCards[newSocketId] = {
+            cards: Array.from(collectedCards),
+            username: resolvedUsername,
+            userId: cleanId
+        };
+    }
+
+    return Array.from(collectedCards);
+}
+
+function buildSyncStateForSocket(socket) {
+    const boundUserId = socket && socket.data ? socket.data.userId : null;
+    const myRoundCards = boundUserId ? getUserRoundCardsForCurrentRound(boundUserId) : [];
+    return {
+        ...globalRoom,
+        myRoundCards
+    };
+}
+
 function getAdminSettingsSnapshot() {
     const activePlayersCount = globalRoom.gameActive && globalRoom.lockedRoundPlayersCount !== null
         ? globalRoom.lockedRoundPlayersCount
@@ -1761,7 +1813,7 @@ io.on('connection', (socket) => {
         updateRoomPlayersAndPot(true);
     }
 
-    socket.emit('syncGameState', globalRoom);
+    socket.emit('syncGameState', buildSyncStateForSocket(socket));
     refreshTakenCardsList(false);
 
     socket.emit('financialLockStatus', { isDepositLocked, isWithdrawLocked });
@@ -1786,6 +1838,8 @@ io.on('connection', (socket) => {
                         delete globalRoom.playerRoundCards[sId];
                     }
                 });
+            } else {
+                rebindUserRoundCardsToSocket(userId, socket.id, userData.username || userData.fullName || 'ተጫዋች');
             }
 
             delete globalRoom.playerTemporaryCards[socket.id];
@@ -1835,7 +1889,7 @@ io.on('connection', (socket) => {
             if (!globalRoom.gameActive) {
                 updateRoomPlayersAndPot(true);
             }
-            socket.emit('syncGameState', globalRoom);
+            socket.emit('syncGameState', buildSyncStateForSocket(socket));
         }
     });
 
@@ -1865,7 +1919,7 @@ io.on('connection', (socket) => {
             return;
         }
 
-        let userId = String(data.userId);
+        let userId = String(data.userId || socket.data.userId || '').trim();
         let cardNum = Number(data.cardNum);
         let playerRoundEntry = globalRoom.playerRoundCards[socket.id];
         let ownsCardInRound = Boolean(
@@ -1873,6 +1927,11 @@ io.on('connection', (socket) => {
             Array.isArray(playerRoundEntry.cards) &&
             playerRoundEntry.cards.map(Number).includes(cardNum)
         );
+
+        if (!ownsCardInRound && userId) {
+            const reboundCards = rebindUserRoundCardsToSocket(userId, socket.id, data.username);
+            ownsCardInRound = reboundCards.map(Number).includes(cardNum);
+        }
 
         if (!ownsCardInRound) {
             socket.emit('cardSelectionError', "⚠️ ይህ ካርድ በአሁኑ ዙር በእርስዎ ስም አልተመዘገበም!");
@@ -1902,7 +1961,7 @@ io.on('connection', (socket) => {
         socket.emit('financialLockStatus', { isDepositLocked, isWithdrawLocked });
         socket.emit('telebirrConfigUpdated', telebirrConfig);
         socket.emit('botConfigUpdated', botConfig);
-        socket.emit('syncGameState', globalRoom);
+        socket.emit('syncGameState', buildSyncStateForSocket(socket));
     });
 
     socket.on('adminCheckUserBalance', async (data) => {
