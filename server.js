@@ -84,16 +84,21 @@ let ludoLiveState = {
 
 function sanitizeLudoPlayersForSync(playersArr = []) {
     if (!Array.isArray(playersArr)) return [];
-    return playersArr.map((pl, idx) => {
+    const mapped = playersArr.map((pl, idx) => {
         const defaultSys = LUDO_SYSTEM_NAMES[idx % LUDO_SYSTEM_NAMES.length];
         const isReal = Boolean(pl && pl.isReal);
         return {
             ...pl,
             isReal,
-            name: isReal ? (pl.name || pl.shortName || defaultSys) : defaultSys,
-            shortName: isReal ? (pl.shortName || pl.name || defaultSys) : defaultSys
+            name: isReal ? (pl.name || pl.shortName || defaultSys) : 'Hard Bot',
+            shortName: isReal ? (pl.shortName || pl.name || defaultSys) : 'Hard Bot'
         };
     });
+    const realOnly = mapped.filter(p => p.isReal);
+    if (realOnly.length >= 2) {
+        return realOnly.slice(0, 4);
+    }
+    return mapped.slice(0, 4);
 }
 
 function runWithUserWalletLock(userId, taskFn) {
@@ -2237,7 +2242,12 @@ io.on('connection', (socket) => {
 
         const nextPlayers = Array.isArray(synced.players) && synced.players.length > 0
             ? sanitizeLudoPlayersForSync(synced.players)
-            : (ludoLiveState.players || []);
+            : sanitizeLudoPlayersForSync(ludoLiveState.players || []);
+
+        const realPlayersCount = nextPlayers.filter(p => p && p.isReal).length;
+        const safeTurnIndex = typeof synced.turnIndex === 'number'
+            ? (synced.turnIndex % Math.max(1, nextPlayers.length))
+            : 0;
 
         const nextPreStartSeconds = typeof synced.preStartSeconds === 'number'
             ? Math.max(0, Math.floor(synced.preStartSeconds))
@@ -2268,7 +2278,8 @@ io.on('connection', (socket) => {
             matchId: synced.matchId || ludoLiveState.matchId,
             status: synced.status || ludoLiveState.status,
             players: nextPlayers,
-            turnIndex: typeof synced.turnIndex === 'number' ? synced.turnIndex : (ludoLiveState.turnIndex || 0),
+            realPlayersCount,
+            turnIndex: safeTurnIndex,
             lastDice: synced.lastDice !== undefined ? synced.lastDice : (ludoLiveState.lastDice || 5),
             awaitingMove: Boolean(synced.awaitingMove),
             winner: synced.winner || null,
