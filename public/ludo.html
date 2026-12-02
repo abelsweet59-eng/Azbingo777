@@ -411,7 +411,7 @@
                     <span id="ludoPreStartSecondsText" class="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-mono">20s</span>
                 </div>
                 <p id="ludoPreStartDetailText" class="leading-snug text-emerald-100/95">
-                    ተጫዋቾች ከ Pending ገብተዋል፤ ቦት ከመተካቱ በፊት ገብተው ይምረጡ!
+                    ተጫዋቾች ከ Pending ገብተዋል፤ አጫዋች ከመተካቱ በፊት ገብተው ይምረጡ!
                 </p>
             </div>
 
@@ -420,7 +420,7 @@
                     🔴 ጨዋታ ተጀምሯል • ኦንላይን ሆነው ማየት እና Pending ካርድ መያዝ ይችላሉ
                 </div>
                 <p id="ludoLobbyRunningLiveInfo" class="leading-snug text-amber-100/95">
-                    አሁን ያለው ዙር እየተካሄደ ስለሆነ የመረጡትን ቀለም/ካርድ በ Pending ይይዛሉ። ሁለተኛ እውነተኛ ተጫዋች ሲመጣ ቦት ይወጣል!
+                    አሁን ያለው ዙር እየተካሄደ ስለሆነ የመረጡትን ቀለም/ካርድ በ Pending ይይዛሉ። ሁለተኛ እውነተኛ ተጫዋች ሲመጣ ተጨማሪ አጫዋች ይወጣል!
                 </p>
             </div>
 
@@ -435,7 +435,7 @@
             <div class="bg-[#0b1b4a]/90 border border-cyan-400/40 rounded-xl p-2.5 space-y-1.5 text-[10px]">
                 <div class="flex justify-between items-center font-bold">
                     <span class="text-slate-300">የአሁኑ ተጫዋቾች:</span>
-                    <span id="ludoLobbyRosterSummary" class="text-amber-300">1 Real + 1 Hard Bot</span>
+                    <span id="ludoLobbyRosterSummary" class="text-amber-300">1 Real + 1 አጫዋች</span>
                 </div>
                 <div class="flex justify-between items-center font-bold">
                     <span class="text-slate-300">Pending ተጠባባቂዎች:</span>
@@ -498,7 +498,7 @@
                 <div class="flex items-center gap-1 font-extrabold text-amber-200">
                     <span>🎫 50 ብር</span>
                     <span class="text-slate-400">•</span>
-                    <span id="ludoRosterBadge" class="text-cyan-300">1 Real + 1 Hard Bot</span>
+                    <span id="ludoRosterBadge" class="text-cyan-300">1 Real + 1 አጫዋች</span>
                 </div>
 
                 <div class="pot-pill rounded-full px-2.5 py-0.5 font-black text-[11px] tracking-tight">
@@ -516,7 +516,7 @@
 
             <section id="ludoStandbyNotice" class="hidden bg-amber-950/85 border border-amber-400/80 rounded-xl p-2 text-[10px] text-amber-100">
                 <div class="font-black text-amber-300 flex items-center justify-between">
-                    <span>⏳ PENDING / WATCHING • ሁለተኛ ተጫዋች ሲመጣ ቦት ይወጣል</span>
+                    <span>⏳ PENDING / WATCHING • ሁለተኛ ተጫዋች ሲመጣ ተጨማሪ አጫዋች ይወጣል</span>
                     <span id="ludoStandbyColorBadge" class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black">RED</span>
                 </div>
             </section>
@@ -606,10 +606,12 @@
             return /^\d+$/.test(String(telegramUserId || '').trim());
         }
 
-        function formatCompactPlayerName(rawName, fallback = 'Hard Bot') {
+        function formatCompactPlayerName(rawName, fallback = 'አጫዋች') {
             const cleaned = String(rawName || '')
                 .replace(/\(እርስዎ\)/g, '')
                 .replace(/\[(Medium|Hard|Very Hard|Easy|Very Easy)\]/gi, '')
+                .replace(/\bHard\s*Bot\b/gi, 'አጫዋች')
+                .replace(/\bBot\b/gi, 'አጫዋች')
                 .trim();
 
             if (!cleaned) return fallback;
@@ -626,13 +628,14 @@
             return firstWord;
         }
 
-        // ለተጫዋቾች ክፍት ተደርጓል (Admin-only lock ተወግዷል)
         function enforceLudoAccessAllowed() {
             return true;
         }
 
         const walletStorageKey = `az_bingo_wallet_v17_${telegramUserId}`;
         const historyStorageKey = `az_bingo_history_v17_${telegramUserId}`;
+        const resumeStorageKey = `az_ludo_resume_v1_${telegramUserId}`;
+
         if (!urlParams.get('balance') && localStorage.getItem(walletStorageKey) !== null) {
             walletBalance = parseFloat(localStorage.getItem(walletStorageKey)) || 0;
         }
@@ -734,7 +737,7 @@
             if (!active) return;
             if (secEl) secEl.textContent = `${ludoPreStartSeconds}s`;
             if (detailEl) {
-                detailEl.textContent = `${ludoPreStartPromotedCount} ተጫዋቾች ከ Pending ገብተዋል፤ ቦት ከመተካቱ በፊት ገብተው ይምረጡ!`;
+                detailEl.textContent = `${ludoPreStartPromotedCount} ተጫዋቾች ከ Pending ገብተዋል፤ አጫዋች ከመተካቱ በፊት ገብተው ይምረጡ!`;
             }
         }
 
@@ -766,7 +769,12 @@
         }
 
         function backToMainHub() {
-            clearAllLudoTimers();
+            engageAutoPilotForSelf('Hub ገብተዋል');
+            if (typeof ludoAiTimer !== 'undefined' && ludoAiTimer) { clearTimeout(ludoAiTimer); ludoAiTimer = null; }
+            if (typeof ludoHopTimer !== 'undefined' && ludoHopTimer) { clearInterval(ludoHopTimer); ludoHopTimer = null; }
+            if (typeof ludoSpinFaceTimer !== 'undefined' && ludoSpinFaceTimer) { clearInterval(ludoSpinFaceTimer); ludoSpinFaceTimer = null; }
+            if (typeof ludoTurnInterval !== 'undefined' && ludoTurnInterval) { clearInterval(ludoTurnInterval); ludoTurnInterval = null; }
+            if (ludoPreStartTimer) { clearInterval(ludoPreStartTimer); ludoPreStartTimer = null; }
             const params = new URLSearchParams({
                 userId: telegramUserId,
                 name: userFullName,
@@ -821,7 +829,7 @@
         const LUDO_DICE_FACE_PIPS = {
             1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
         };
-        const LUDO_HARD_BOT_NAME = 'Hard Bot';
+        const LUDO_SYSTEM_PLAYER_NAME = 'አጫዋች';
 
         let ludoSoundEnabled = true;
         let ludoIsAnimating = false;
@@ -851,8 +859,7 @@
             return (Array.isArray(playersList) ? playersList : []).filter(p => p && p.isReal).length;
         }
 
-        // 1 Real Player ሲኖር ብቻ 1 Hard Bot ይሆናል፤ 2+ Real Players ሲኖሩ ቦቱ ይወጣል
-        function getActiveBotDifficulty(playersList = ludoMatchState.players) {
+        function getActiveSystemDifficulty(playersList = ludoMatchState.players) {
             const realCount = getRealPlayersCount(playersList);
             return realCount === 1 ? 'HARD' : 'NONE';
         }
@@ -870,6 +877,25 @@
                 ludoTurnInterval = null;
             }
             ludoInGraceCountdown = false;
+        }
+
+        function saveMatchResumeSnapshot() {
+            try {
+                if (!ludoMatchState || !ludoMatchState.matchId) return;
+                if (ludoMatchState.status !== 'playing' && ludoMatchState.status !== 'prestart_wait') return;
+                const snap = {
+                    savedAt: Date.now(),
+                    selectedColor: ludoSelectedColor,
+                    pendingQueue: ludoPendingQueue,
+                    matchedRealPlayers: ludoMatchedRealPlayers,
+                    matchState: ludoMatchState
+                };
+                localStorage.setItem(resumeStorageKey, JSON.stringify(snap));
+            } catch (_) {}
+        }
+
+        function clearMatchResumeSnapshot() {
+            try { localStorage.removeItem(resumeStorageKey); } catch (_) {}
         }
 
         function startRealisticDiceRollCycle(playerObj, durationMs, onComplete) {
@@ -898,13 +924,14 @@
                 ludoMatchState.lastDice = finalRolled;
                 ludoIsAnimating = false;
                 ludoRollingPlayerId = null;
+                saveMatchResumeSnapshot();
                 renderLudoAll();
                 emitLudoLiveSync();
                 if (typeof onComplete === 'function') onComplete(finalRolled);
             }, durationMs);
         }
 
-        // 1 Real Player ሲሆን 1 Real + 1 Hard Bot ብቻ ይገነባል፤ 2+ Real Players ሲሆኑ ሁሉም Real Players ብቻ ይገነባሉ
+        // 1 Real Player ሲሆን 1 አጫዋች ብቻ ይገነባል፤ 2+ Real Players ሲሆኑ ሁሉም Real Players ብቻ ይገነባሉ
         function buildLudoPlayersFromRoster(realPlayersList = [], preferredHumanColor = ludoSelectedColor) {
             const selfRaw = (userUsername && userUsername !== '@player') ? userUsername : userFullName;
             const selfEntry = {
@@ -941,13 +968,13 @@
                 seatMap.set(seatColor, entry);
             });
 
-            // 1 Real Player ብቻ ሲኖር 1 Hard Bot ይጨመራል
+            // 1 Real Player ብቻ ሲኖር 1 አጫዋች ይጨመራል
             if (allRealEntries.length === 1) {
-                const botSeatColor = LUDO_SEAT_ORDER.find(c => !seatMap.has(c)) || (preferredHumanColor === 'red' ? 'yellow' : 'red');
-                seatMap.set(botSeatColor, {
-                    userId: 'hard_bot_1',
-                    name: LUDO_HARD_BOT_NAME,
-                    shortName: LUDO_HARD_BOT_NAME,
+                const sysSeatColor = LUDO_SEAT_ORDER.find(c => !seatMap.has(c)) || (preferredHumanColor === 'red' ? 'yellow' : 'red');
+                seatMap.set(sysSeatColor, {
+                    userId: 'system_player_1',
+                    name: LUDO_SYSTEM_PLAYER_NAME,
+                    shortName: LUDO_SYSTEM_PLAYER_NAME,
                     isReal: false,
                     isHuman: false,
                     autoPilot: false
@@ -969,12 +996,12 @@
             }));
         }
 
-        // ሁለተኛ እውነተኛ ተጫዋች ሲቀላቀል ቦቱን ወዲያውኑ አስወግዶ በ Real Players ብቻ መቀጠል
-        function reconcileRealVsBotRosterInPlace() {
+        // ሁለተኛ እውነተኛ ተጫዋች ሲቀላቀል ተጨማሪ አጫዋችን ወዲያውኑ አስወግዶ በ Real Players ብቻ መቀጠል
+        function reconcileRealVsSystemRosterInPlace() {
             const realList = ludoMatchState.players.filter(p => p.isReal);
             if (realList.length >= 2) {
-                const hadBot = ludoMatchState.players.some(p => !p.isReal);
-                if (hadBot) {
+                const hadSystem = ludoMatchState.players.some(p => !p.isReal);
+                if (hadSystem) {
                     const prevTurnPlayer = ludoMatchState.players[ludoMatchState.turnIndex];
                     const prevTurnId = prevTurnPlayer ? prevTurnPlayer.id : null;
                     ludoMatchState.players = realList;
@@ -1028,6 +1055,7 @@
         }
 
         function emitLudoLiveSync() {
+            saveMatchResumeSnapshot();
             if (!socket || !socket.connected) return;
             socket.emit('ludoSyncState', {
                 matchId: ludoMatchState.matchId,
@@ -1042,6 +1070,44 @@
                 preStartOpenSeatAvailable: ludoPreStartOpenSeatAvailable,
                 preStartPromotedCount: ludoPreStartPromotedCount
             });
+        }
+
+        // ተጫዋች ሲወጣ ወይም ኔትወርክ ሲቋረጥ በራሱ (Auto-Play) እንዲቀጥል
+        function engageAutoPilotForSelf(reasonLabel = 'ኔትወርክ ተቋርጧል') {
+            if (!ludoMatchState || (ludoMatchState.status !== 'playing' && ludoMatchState.status !== 'prestart_wait')) return false;
+            const me = ludoMatchState.players.find(p => p.isReal && String(p.userId) === String(telegramUserId));
+            if (!me || me.autoPilot) return false;
+            me.autoPilot = true;
+            saveMatchResumeSnapshot();
+            emitLudoLiveSync();
+            const activeP = ludoMatchState.players[ludoMatchState.turnIndex];
+            if (ludoMatchState.status === 'playing' && activeP && activeP.id === me.id && !ludoIsAnimating) {
+                scheduleLudoTurnOrAi();
+            }
+            void reasonLabel;
+            return true;
+        }
+
+        // ኔትወርክ ሲመለስ ወይም ተመልሶ ሲገባ ጨዋታው ባለበት መቀጠል
+        function reclaimSelfFromAutoPilotAndResume() {
+            let reclaimed = false;
+            ludoMatchState.players.forEach((pl) => {
+                if (pl.isReal && String(pl.userId) === String(telegramUserId) && pl.autoPilot) {
+                    pl.autoPilot = false;
+                    reclaimed = true;
+                }
+            });
+            saveMatchResumeSnapshot();
+            if (!document.getElementById('view-ludo-live').classList.contains('hidden')) {
+                renderLudoAll();
+                if (ludoMatchState.status === 'playing' && !ludoIsAnimating) {
+                    scheduleLudoTurnOrAi();
+                }
+            }
+            if (reclaimed) {
+                emitLudoLiveSync();
+            }
+            return reclaimed;
         }
 
         async function charge50Birr(reason) {
@@ -1116,7 +1182,7 @@
             }
 
             const realCount = getRealPlayersCount(ludoMatchState.players);
-            const botCount = ludoMatchState.players.filter(p => !p.isReal).length;
+            const sysCount = ludoMatchState.players.filter(p => !p.isReal).length;
 
             const runBanner = document.getElementById('ludoLobbyRunningBanner');
             const runLiveInfo = document.getElementById('ludoLobbyRunningLiveInfo');
@@ -1124,7 +1190,7 @@
             if (runLiveInfo) {
                 runLiveInfo.textContent =
                     `በአሁኑ ጨዋታ ${realCount} Real ተጫዋች አለ • Pending ወረፋ: ${ludoPendingQueue.length}/${LUDO_MAX_PENDING_SLOTS}። ` +
-                    `የመረጡትን ቀለም/ካርድ በ Pending ይይዛሉ፤ ሁለተኛ Real ተጫዋች ሲመጣ ቦት ይወጣል!`;
+                    `የመረጡትን ቀለም/ካርድ በ Pending ይይዛሉ፤ ሁለተኛ Real ተጫዋች ሲመጣ ተጨማሪ አጫዋች ይወጣል!`;
             }
 
             const actRun = document.getElementById('ludoLobbyActionsRunning');
@@ -1141,8 +1207,8 @@
 
             const rosterEl = document.getElementById('ludoLobbyRosterSummary');
             if (rosterEl) {
-                rosterEl.textContent = botCount > 0
-                    ? `${realCount} Real + ${botCount} Hard Bot`
+                rosterEl.textContent = sysCount > 0
+                    ? `${realCount} Real + ${sysCount} ${LUDO_SYSTEM_PLAYER_NAME}`
                     : `${realCount} Real ተጫዋቾች`;
             }
 
@@ -1211,7 +1277,6 @@
                     ludoMatchedRealPlayers.push(meEntry);
                 }
 
-                // 2+ Real Players ካሉ ቦት ሳይኖር በ Real Players ብቻ ይጀምራል፤ 1 Real Player ብቻ ካለ 1 Hard Bot ይገባል
                 beginLudoBoardMatch(ludoMatchedRealPlayers, ludoSelectedColor);
                 emitLudoLiveSync();
             })();
@@ -1246,6 +1311,7 @@
         function enterLiveBoardDirectly() {
             document.getElementById('view-ludo-lobby').classList.add('hidden');
             document.getElementById('view-ludo-live').classList.remove('hidden');
+            reclaimSelfFromAutoPilotAndResume();
             renderLudoAll();
             if (ludoMatchState.status === 'playing') {
                 scheduleLudoTurnOrAi();
@@ -1292,6 +1358,7 @@
                 awaitingMove: false,
                 winner: null
             };
+            saveMatchResumeSnapshot();
             enterLiveBoardDirectly();
         }
 
@@ -1335,7 +1402,6 @@
             );
         }
 
-        // Pending ተጫዋቾች ሲመጡ ቦት ካለ በ Real ተጫዋች ይተካል፤ ሁለተኛ Real ተጫዋች ከመጣ ቦት ይወገዳል
         function promotePendingPlayersAndStartNextRound(winnerId, keepExistingPlayer = false) {
             if (ludoPendingQueue.length === 0) return;
 
@@ -1515,6 +1581,7 @@
                         const reachedCrown = token.progress === LUDO_GOAL_STEP;
 
                         if (player.tokens.every(t => t.progress === LUDO_GOAL_STEP)) {
+                            clearMatchResumeSnapshot();
                             const potWon = getLudoPrizePot();
                             ludoMatchState.status = 'finished';
                             ludoMatchState.winner = { ...player, prize: potWon };
@@ -1666,8 +1733,23 @@
             animateLudoTokenStepByStep(activeP, tokenId, ludoMatchState.lastDice);
         }
 
-        // 1 Real Player vs 1 Hard Bot ሲሆን ጠንካራ (Hard) ስትራቴጂ ይጠቀማል
+        // ቀላል (Easy / Auto-Play) ምርጫ: ተጫዋች ሲወጣ / ሲቋረጥ ቀላል እንቅስቃሴ በመምረጥ ቶሎ እንዲሸነፍ ያደርጋል
+        function chooseEasyAutoPilotToken(validTokens, diceVal) {
+            const onBoard = validTokens.filter(t => t.progress >= 0);
+            if (onBoard.length > 0) {
+                // ቀላል (Easy) ስልት: ከቤት የወጣውን ቶከን በቀላል ቅደም ተከተል ያንቀሳቅሳል (ከቤት የሚወጣ 6 ቢወጣም ቶሎ ባለመጫወት ቀላል ያደርጋል)
+                onBoard.sort((a, b) => a.progress - b.progress);
+                return onBoard[0];
+            }
+            return validTokens[0];
+        }
+
+        // የስርዓት አጫዋች (1 Real vs 1 አጫዋች ሲሆን) ስትራቴጂ
         function chooseSystemPlayerToken(sysPlayer, validTokens, diceVal) {
+            if (sysPlayer && sysPlayer.isReal && sysPlayer.autoPilot) {
+                return chooseEasyAutoPilotToken(validTokens, diceVal);
+            }
+
             let bestToken = validTokens[0];
             let bestScore = -9999;
 
@@ -1755,6 +1837,7 @@
 
             if (!activeP.isReal || activeP.autoPilot) {
                 if (!amIHost && String(activeP.userId) !== String(telegramUserId)) return;
+                const stepDelay = (activeP.isReal && activeP.autoPilot) ? 950 : 750;
                 ludoAiTimer = setTimeout(() => {
                     if (ludoMatchState.status !== 'playing' || ludoIsAnimating) return;
                     const cur = ludoMatchState.players[ludoMatchState.turnIndex];
@@ -1775,7 +1858,7 @@
                             animateLudoTokenStepByStep(cur, chosen.id, rolled);
                         }, 650);
                     });
-                }, 750);
+                }, stepDelay);
                 return;
             }
 
@@ -1903,7 +1986,8 @@
             openLudoModal(
                 '👑',
                 'LUDO KING RULES • የሉዶ ኪንግ ህጎች',
-                `• 1 Real vs 1 Hard Bot: አንድ እውነተኛ ተጫዋች ብቻ ሲኖር ከ 1 Hard Bot ጋር ይጫወታሉ፤ ሁለተኛ እውነተኛ ተጫዋች ሲመጣ ቦቱ ወዲያውኑ ይወጣል።
+                `• 1 Real vs 1 አጫዋች: አንድ እውነተኛ ተጫዋች ብቻ ሲኖር ከ 1 አጫዋች ጋር ይጫወታሉ፤ ሁለተኛ እውነተኛ ተጫዋች ሲመጣ ተጨማሪ አጫዋች ወዲያውኑ ይወጣል።
+• Auto-Play & Reconnect: ጨዋታው ላይ ሲወጡ ወይም ኔትወርክ ሲቋረጥ በስምዎ ቀላል አውቶ (Auto-Move) ሆኖ ይቀጥላል፤ ተመልሰው ሲገቡ ጨዋታው ባለበት ይቀጥላል።
 • 15s ማሰቢያ + 5s Countdown: ተራዎ ሲደርስ 15 ሰከንድ የማሰቢያ ጊዜ አለዎት፤ ካለፈ 5 ሰከንድ ቆጠራ ሰጥቶ በራሱ (Auto-Skip / Auto-Move) በስምዎ ይቀጥላል።
 • ሴፍ ቦታ (Safe Zone): ኮከብ (★) እና የቀለም መነሻ ቤቶች ሴፍ ቦታ ናቸው፤ ተቃራኒ ተጫዋቾች በአንድ ላይ ቢቆሙ እንኳን አይበላሉም።`
             );
@@ -1976,12 +2060,12 @@
             if (potEl) potEl.textContent = `${getLudoPrizePot()} ብር`;
 
             const realCount = getRealPlayersCount(ludoMatchState.players);
-            const botCount = ludoMatchState.players.filter(p => !p.isReal).length;
+            const sysCount = ludoMatchState.players.filter(p => !p.isReal).length;
 
             const badge = document.getElementById('ludoRosterBadge');
             if (badge) {
-                badge.textContent = botCount > 0
-                    ? `${realCount} Real + ${botCount} Hard Bot`
+                badge.textContent = sysCount > 0
+                    ? `${realCount} Real + ${sysCount} ${LUDO_SYSTEM_PLAYER_NAME}`
                     : `${realCount} Real ተጫዋቾች`;
             }
 
@@ -2031,10 +2115,10 @@
                 const pal = LUDO_COLOR_PALETTE[p.color];
                 const displayName = p.isReal
                     ? formatCompactPlayerName(p.shortName || p.name, 'Real')
-                    : LUDO_HARD_BOT_NAME;
+                    : LUDO_SYSTEM_PLAYER_NAME;
                 const initial = displayName.replace(/^@/, '').charAt(0).toUpperCase() || 'P';
 
-                let tagText = p.isReal ? (p.autoPilot ? 'AUTO' : 'REAL') : 'HARD BOT';
+                let tagText = p.isReal ? (p.autoPilot ? 'AUTO (EASY)' : 'REAL') : LUDO_SYSTEM_PLAYER_NAME;
                 if (isTurn && p.isReal && !p.autoPilot && !ludoIsAnimating) {
                     tagText = ludoInGraceCountdown ? `SKIP ${ludoTurnSecondsRemaining}s` : `${ludoTurnSecondsRemaining}s`;
                 }
@@ -2074,12 +2158,12 @@
             } else if (ludoMatchState.winner) {
                 banner.textContent = `🏆 አሸናፊ: ${ludoMatchState.winner.shortName} (${ludoMatchState.winner.prize} ብር)`;
             } else if (inQueue) {
-                banner.textContent = `⏳ በ Pending ላይ (${ludoSelectedColor.toUpperCase()}) — ሁለተኛ ተጫዋች ሲመጣ ቦት ይወጣል`;
+                banner.textContent = `⏳ በ Pending ላይ (${ludoSelectedColor.toUpperCase()}) — ሁለተኛ ተጫዋች ሲመጣ ተጨማሪ አጫዋች ይወጣል`;
             } else if (ludoIsAnimating && ludoActiveHoppingToken) {
                 const hoppingPlayer = ludoMatchState.players.find(pl => pl.id === ludoActiveHoppingToken.playerId);
                 banner.textContent = `👣 ${hoppingPlayer ? hoppingPlayer.shortName : ''} በትክክል ${ludoMatchState.lastDice} ቤት እየተራመደ ነው...`;
             } else if (isMyTurn && activePlayer && activePlayer.autoPilot) {
-                banner.textContent = `🤖 በስምዎ (${activePlayer.shortName}) አውቶማቲክ እየተጫወተ ነው — ዳይሱን ነክተው ይረከቡ`;
+                banner.textContent = `🤖 በስምዎ (${activePlayer.shortName}) ቀላል አውቶ (Auto-Move) እየተጫወተ ነው — ዳይሱን ነክተው ይረከቡ`;
             } else if (isMyTurn && ludoInGraceCountdown) {
                 banner.textContent = `⏱️ ጊዜ አልቋል! በ ${ludoTurnSecondsRemaining}s ውስጥ Auto-Skip / Auto-Move ይሆናል...`;
             } else if (isMyTurn && ludoMatchState.awaitingMove) {
@@ -2228,15 +2312,78 @@
             renderLudoBoardOnly();
         }
 
+        function tryRestoreLocalMatchSnapshot() {
+            try {
+                const raw = localStorage.getItem(resumeStorageKey);
+                if (!raw) return false;
+                const snap = JSON.parse(raw);
+                if (!snap || !snap.matchState || !Array.isArray(snap.matchState.players) || snap.matchState.players.length === 0) return false;
+                if (Date.now() - (snap.savedAt || 0) > 3600000) {
+                    clearMatchResumeSnapshot();
+                    return false;
+                }
+                if (snap.matchState.status !== 'playing' && snap.matchState.status !== 'prestart_wait') return false;
+
+                if (snap.selectedColor) ludoSelectedColor = snap.selectedColor;
+                if (Array.isArray(snap.pendingQueue)) ludoPendingQueue = snap.pendingQueue;
+                if (Array.isArray(snap.matchedRealPlayers)) ludoMatchedRealPlayers = snap.matchedRealPlayers;
+
+                ludoMatchState = {
+                    ...snap.matchState,
+                    players: snap.matchState.players.map((pl) => {
+                        const isMe = String(pl.userId) === String(telegramUserId);
+                        return {
+                            ...pl,
+                            shortName: pl.isReal ? formatCompactPlayerName(pl.shortName || pl.name, 'Real') : LUDO_SYSTEM_PLAYER_NAME,
+                            autoPilot: isMe ? false : Boolean(pl.autoPilot),
+                            isHuman: isMe
+                        };
+                    })
+                };
+
+                document.getElementById('view-ludo-lobby').classList.add('hidden');
+                document.getElementById('view-ludo-live').classList.remove('hidden');
+                renderLudoAll();
+                if (ludoMatchState.status === 'playing') {
+                    scheduleLudoTurnOrAi();
+                }
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        window.addEventListener('pagehide', () => {
+            engageAutoPilotForSelf('ገጽ ተዘግቷል');
+        });
+        window.addEventListener('beforeunload', () => {
+            engageAutoPilotForSelf('ገጽ ተዘግቷል');
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                engageAutoPilotForSelf('አፕ ከጀርባ ሆኗል');
+            } else {
+                reclaimSelfFromAutoPilotAndResume();
+            }
+        });
+
         window.addEventListener('DOMContentLoaded', () => {
             if (!enforceLudoAccessAllowed()) return;
+
+            const restored = tryRestoreLocalMatchSnapshot();
 
             fetchServerWalletBalance().then(() => {
                 renderLudoLobbyMenu();
                 renderLudoAll();
             });
-            renderLudoLobbyMenu();
-            renderLudoAll();
+            if (!restored) {
+                renderLudoLobbyMenu();
+                renderLudoAll();
+            }
+
+            socket.on('disconnect', () => {
+                engageAutoPilotForSelf('ኔትወርክ ተቋርጧል');
+            });
 
             socket.on('connect', () => {
                 const badge = document.getElementById('ludoConnectionBadge');
@@ -2250,18 +2397,7 @@
                     });
                 }
 
-                let reclaimed = false;
-                ludoMatchState.players.forEach(pl => {
-                    if (String(pl.userId) === String(telegramUserId) && pl.autoPilot) {
-                        pl.autoPilot = false;
-                        reclaimed = true;
-                    }
-                });
-                if (reclaimed && !document.getElementById('view-ludo-live').classList.contains('hidden')) {
-                    renderLudoAll();
-                    scheduleLudoTurnOrAi();
-                    emitLudoLiveSync();
-                }
+                reclaimSelfFromAutoPilotAndResume();
             });
 
             socket.on('ludoSyncState', (synced) => {
@@ -2283,17 +2419,16 @@
                         const isMe = String(pl.userId) === String(telegramUserId);
                         const rawSyncedLabel = pl.isReal
                             ? ((pl.username && pl.username !== '@player') ? pl.username : (pl.shortName || pl.name || 'Real'))
-                            : LUDO_HARD_BOT_NAME;
+                            : LUDO_SYSTEM_PLAYER_NAME;
                         return {
                             ...pl,
-                            shortName: pl.isReal ? formatCompactPlayerName(rawSyncedLabel, 'Real') : LUDO_HARD_BOT_NAME,
+                            shortName: pl.isReal ? formatCompactPlayerName(rawSyncedLabel, 'Real') : LUDO_SYSTEM_PLAYER_NAME,
                             lastDice: pl.lastDice || 5,
                             autoPilot: isMe && socket.connected ? false : Boolean(pl.autoPilot),
                             isHuman: isMe
                         };
                     });
 
-                    // ሁለተኛ Real ተጫዋች ካለ ቦትን በራስ-ሰር አስወግድ
                     const realOnly = mappedPlayers.filter(p => p.isReal);
                     ludoMatchState.players = realOnly.length >= 2 ? realOnly : mappedPlayers;
                     ludoMatchedRealPlayers = ludoMatchState.players
@@ -2311,6 +2446,7 @@
                     ludoMatchState.lastDice = synced.lastDice !== undefined ? synced.lastDice : ludoMatchState.lastDice;
                     ludoMatchState.awaitingMove = Boolean(synced.awaitingMove);
                     ludoMatchState.winner = synced.winner || null;
+                    saveMatchResumeSnapshot();
                 }
 
                 if (!document.getElementById('view-ludo-live').classList.contains('hidden')) {
