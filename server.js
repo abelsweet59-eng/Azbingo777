@@ -56,6 +56,12 @@ function normalizePositiveAmount(rawAmount) {
     return Number(num.toFixed(2));
 }
 
+function rawNonNegativeNumber(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num < 0) return 0;
+    return Number(num.toFixed(2));
+}
+
 function isAdminId(candidateId) {
     if (!candidateId) return false;
     return ADMIN_CHAT_IDS.includes(String(candidateId).trim());
@@ -261,6 +267,23 @@ async function saveWalletToDb(userId, balance) {
     }
 }
 
+async function ensureUserWalletInMemory(cleanUserId) {
+    if (userWallets[cleanUserId] === undefined) {
+        userWallets[cleanUserId] = 0;
+        if (MONGODB_URI && mongoose.connection.readyState === 1) {
+            try {
+                const doc = await UserWallet.findOne({ userId: cleanUserId }, { balance: 1, _id: 0 }).lean();
+                if (doc && Number.isFinite(Number(doc.balance)) && Number(doc.balance) >= 0) {
+                    userWallets[cleanUserId] = Number(Number(doc.balance).toFixed(2));
+                } else {
+                    await saveWalletToDb(cleanUserId, 0);
+                }
+            } catch (e) {}
+        }
+    }
+    return Number((userWallets[cleanUserId] || 0).toFixed(2));
+}
+
 async function setWalletBalance(userId, newBalance, txType = 'set_balance', referenceId = null, note = '') {
     if (!userId) return 0;
     const cleanId = String(userId).trim();
@@ -288,7 +311,7 @@ async function adjustWalletBalance(userId, deltaAmount, txType = 'adjustment', r
     const cleanId = String(userId || '').trim();
     if (!cleanId) return 0;
     return runWithUserWalletLock(cleanId, async () => {
-        const currentBal = Number((userWallets[cleanId] || 0).toFixed(2));
+        const currentBal = await ensureUserWalletInMemory(cleanId);
         const delta = Number((Number(deltaAmount) || 0).toFixed(2));
         const nextBal = Number(Math.max(0, currentBal + delta).toFixed(2));
         const actualDelta = Number((nextBal - currentBal).toFixed(2));
@@ -317,7 +340,7 @@ async function debitWalletBalanceIfSufficient(userId, debitAmount, txType = 'deb
         return { ok: false, balance: Number((userWallets[cleanId] || 0).toFixed(2)) };
     }
     return runWithUserWalletLock(cleanId, async () => {
-        const currentBal = Number((userWallets[cleanId] || 0).toFixed(2));
+        const currentBal = await ensureUserWalletInMemory(cleanId);
         if (currentBal < amount) {
             return { ok: false, balance: currentBal };
         }
@@ -334,6 +357,54 @@ async function debitWalletBalanceIfSufficient(userId, debitAmount, txType = 'deb
             note
         });
         return { ok: true, balance: nextBal };
+    });
+}
+
+// Lightweight memory-first game wallet handler (updates UserWallet directly without per-spin ledger bloat)
+async function processSharedGameWalletAction({ userId, game, actionType, amount, betAmount, winAmount }) {
+    const cleanUserId = String(userId || '').trim();
+    const cleanGame = String(game || 'game').toLowerCase().trim();
+
+    if (!/^\d+$/.test(cleanUserId)) {
+        return { ok: false, message: "⚠️ ትክክለኛ የተጠቃሚ ID አልተገኘም!" };
+    }
+
+    return runWithUserWalletLock(cleanUserId, async () => {
+        const currentBal = await ensureUserWalletInMemory(cleanUserId);
+        let nextBal = currentBal;
+
+        if (actionType === 'debit') {
+            const debitAmt = normalizePositiveAmount(amount);
+            if (debitAmt === null) return { ok: false, balance: currentBal, message: "⚠️ ትክክለኛ የብር መጠን ያስገቡ!" };
+            if (currentBal < debitAmt) {
+                return { ok: false, balance: currentBal, message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" };
+            }
+            nextBal = Number((currentBal - debitAmt).toFixed(2));
+        } else if (actionType === 'credit') {
+            const creditAmt = normalizePositiveAmount(amount);
+            if (creditAmt === null) return { ok: false, balance: currentBal, message: "⚠️ ትክክለኛ የብር መጠን ያስገቡ!" };
+            nextBal = Number((currentBal + creditAmt).toFixed(2));
+        } else if (actionType === 'slot_spin') {
+            const spinBet = normalizePositiveAmount(betAmount);
+            const spinWin = rawNonNegativeNumber(winAmount);
+            if (spinBet === null) return { ok: false, balance: currentBal, message: "⚠️ ትክክለኛ የስፒን መጠን ያስገቡ!" };
+            if (currentBal < spinBet) {
+                return { ok: false, balance: currentBal, message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" };
+            }
+            nextBal = Number((currentBal - spinBet + spinWin).toFixed(2));
+        } else {
+            return { ok: false, balance: currentBal, message: "⚠️ ያልታወቀ የዋሌት እርምጃ!" };
+        }
+
+        userWallets[cleanUserId] = nextBal;
+        await saveWalletToDb(cleanUserId, nextBal);
+
+        return {
+            ok: true,
+            game: cleanGame,
+            userId: cleanUserId,
+            balance: nextBal
+        };
     });
 }
 
@@ -1872,7 +1943,6 @@ app.post('/api/financial-request', async (req, bodyRes) => {
         }
 
         await addUserToDbAndSet(cleanUserId);
-        await loadWalletsFromDb();
 
         let lastRequestTime = userLastRequestTimeMap[cleanUserId] || 0;
         let nowTime = Date.now();
@@ -1884,7 +1954,10 @@ app.post('/api/financial-request', async (req, bodyRes) => {
             return bodyRes.json({ success: false, message: `⚠️ እባክዎ ተጨማሪ የክፍያ ጥያቄ ከማስተላለፍዎ በፊት ${remainingMins} ደቂቃ ይጠብቁ!` });
         }
 
-        let updatedWalletBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        let updatedWalletBal = await runWithUserWalletLock(cleanUserId, async () => {
+            return ensureUserWalletInMemory(cleanUserId);
+        });
+
         if (isWithdraw) {
             const debitResult = await debitWalletBalanceIfSufficient(
                 cleanUserId,
@@ -1987,15 +2060,51 @@ app.post('/api/financial-request', async (req, bodyRes) => {
     }
 });
 
-// Shared Wallet API for Ludo (shares user balance without touching Bingo logic)
+// Shared Wallet API for Ludo & Hit Slot (same userId lock, memory-first + single UserWallet update)
+app.get('/api/game/wallet', async (req, res) => {
+    try {
+        const cleanUserId = String(req.query.userId || '').trim();
+        if (!/^\d+$/.test(cleanUserId)) {
+            return res.status(400).json({ ok: false, message: "Invalid userId" });
+        }
+        const bal = await runWithUserWalletLock(cleanUserId, async () => {
+            return ensureUserWalletInMemory(cleanUserId);
+        });
+        return res.json({ ok: true, userId: cleanUserId, balance: bal });
+    } catch (err) {
+        return res.status(500).json({ ok: false, message: err.message });
+    }
+});
+
+app.post('/api/game/wallet/action', async (req, res) => {
+    try {
+        const result = await processSharedGameWalletAction(req.body || {});
+        if (!result.ok) {
+            return res.json(result);
+        }
+
+        const targetSocket = findActiveSocketForUser(result.userId);
+        if (targetSocket) {
+            targetSocket.emit('updateBalance', { balance: result.balance });
+        }
+        io.emit('ludoBalanceUpdated', { userId: result.userId, balance: result.balance });
+
+        return res.json(result);
+    } catch (err) {
+        return res.status(500).json({ ok: false, message: err.message });
+    }
+});
+
+// Backward-compatible Ludo endpoints
 app.get('/api/ludo/balance', async (req, res) => {
     try {
         const cleanUserId = String(req.query.userId || '').trim();
         if (!cleanUserId) {
             return res.status(400).json({ success: false, message: "Missing userId" });
         }
-        await loadWalletsFromDb();
-        const bal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        const bal = await runWithUserWalletLock(cleanUserId, async () => {
+            return ensureUserWalletInMemory(cleanUserId);
+        });
         return res.json({ success: true, userId: cleanUserId, balance: bal });
     } catch (err) {
         return res.status(500).json({ success: false, message: err.message });
@@ -2008,16 +2117,17 @@ app.post('/api/ludo/balance/sync', async (req, res) => {
         if (!cleanUserId) {
             return res.status(400).json({ success: false, message: "Missing userId" });
         }
-        await loadWalletsFromDb();
 
         if (req.body.delta !== undefined && Number.isFinite(Number(req.body.delta))) {
-            const updatedBal = await adjustWalletBalance(
-                cleanUserId,
-                Number(req.body.delta),
-                'ludo_sync',
-                null,
-                'Ludo delta sync'
-            );
+            const deltaNum = Number(req.body.delta);
+            const actionType = deltaNum >= 0 ? 'credit' : 'debit';
+            const resAction = await processSharedGameWalletAction({
+                userId: cleanUserId,
+                game: 'ludo',
+                actionType,
+                amount: Math.abs(deltaNum)
+            });
+            const updatedBal = resAction.ok ? resAction.balance : await ensureUserWalletInMemory(cleanUserId);
             io.emit('ludoBalanceUpdated', { userId: cleanUserId, balance: updatedBal });
             return res.json({ success: true, userId: cleanUserId, balance: updatedBal });
         }
@@ -2030,7 +2140,9 @@ app.post('/api/ludo/balance/sync', async (req, res) => {
             return res.json({ success: true, userId: cleanUserId, balance: updatedBal });
         }
 
-        const currentBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        const currentBal = await runWithUserWalletLock(cleanUserId, async () => {
+            return ensureUserWalletInMemory(cleanUserId);
+        });
         return res.json({ success: true, userId: cleanUserId, balance: currentBal });
     } catch (err) {
         return res.status(500).json({ success: false, message: err.message });
@@ -2059,7 +2171,6 @@ io.on('connection', (socket) => {
             socket.data.userId = userId;
 
             await addUserToDbAndSet(userId);
-            await loadWalletsFromDb();
             await loadClaimedWelcomeBonusUsersFromDb();
 
             if (!globalRoom.gameActive) {
@@ -2078,10 +2189,7 @@ io.on('connection', (socket) => {
             onlineRealUsers.push({ socketId: socket.id, userId: userId, username: userData.username || 'No Username', fullName: userData.fullName || 'ተጫዋች' });
 
             let currentWalletAfterInit = await runWithUserWalletLock(userId, async () => {
-                if (userWallets[userId] === undefined) {
-                    userWallets[userId] = 0;
-                    await saveWalletToDb(userId, 0);
-                }
+                await ensureUserWalletInMemory(userId);
 
                 if (!claimedWelcomeBonusUsers.has(userId) && (userWallets[userId] || 0) === 0) {
                     await markWelcomeBonusClaimed(userId);
@@ -2136,17 +2244,21 @@ io.on('connection', (socket) => {
     socket.on('ludoSyncBalance', async (data) => {
         if (!data || !data.userId) return;
         const cleanUserId = String(data.userId).trim();
-        await loadWalletsFromDb();
 
-        let nextBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        let nextBal = await runWithUserWalletLock(cleanUserId, async () => {
+            return ensureUserWalletInMemory(cleanUserId);
+        });
+
         if (data.delta !== undefined && Number.isFinite(Number(data.delta))) {
-            nextBal = await adjustWalletBalance(
-                cleanUserId,
-                Number(data.delta),
-                'ludo_sync',
-                null,
-                'Ludo socket delta sync'
-            );
+            const deltaNum = Number(data.delta);
+            const actionType = deltaNum >= 0 ? 'credit' : 'debit';
+            const resAction = await processSharedGameWalletAction({
+                userId: cleanUserId,
+                game: 'ludo',
+                actionType,
+                amount: Math.abs(deltaNum)
+            });
+            if (resAction.ok) nextBal = resAction.balance;
         } else if (data.balance !== undefined && Number.isFinite(Number(data.balance)) && Number(data.balance) >= 0) {
             nextBal = await runWithUserWalletLock(cleanUserId, async () => {
                 return setWalletBalance(cleanUserId, Number(data.balance), 'ludo_sync', null, 'Ludo socket set balance');
@@ -2213,16 +2325,9 @@ io.on('connection', (socket) => {
     socket.on('adminCheckUserBalance', async (data) => {
         if (data && data.targetUserId) {
             let tId = String(data.targetUserId).trim();
-            await loadWalletsFromDb();
-            let foundBalance = 0.00;
-            if (userWallets[tId] !== undefined) {
-                foundBalance = parseFloat(userWallets[tId]);
-            } else {
-                let matchedKey = Object.keys(userWallets).find(k => String(k).trim() === tId);
-                if (matchedKey) {
-                    foundBalance = parseFloat(userWallets[matchedKey]);
-                }
-            }
+            let foundBalance = await runWithUserWalletLock(tId, async () => {
+                return ensureUserWalletInMemory(tId);
+            });
 
             socket.emit('adminUserBalanceResponse', {
                 success: true,
@@ -2377,7 +2482,6 @@ io.on('connection', (socket) => {
             }
 
             await addUserToDbAndSet(userId);
-            await loadWalletsFromDb();
             let cleanCards = Array.from(new Set(data.cards.map(Number).filter(n => n >= 1 && n <= 500)));
 
             if (cleanCards.length === 0 || cleanCards.length > 2) {
@@ -2398,11 +2502,7 @@ io.on('connection', (socket) => {
             let diffCost = newCost - prevCost;
 
             const cardTxResult = await runWithUserWalletLock(userId, async () => {
-                if (userWallets[userId] === undefined) {
-                    userWallets[userId] = 0;
-                    await saveWalletToDb(userId, 0);
-                }
-                const currentBal = Number((userWallets[userId] || 0).toFixed(2));
+                const currentBal = await ensureUserWalletInMemory(userId);
                 if (diffCost > 0 && currentBal < diffCost) {
                     return { ok: false, balance: currentBal };
                 }
@@ -2500,7 +2600,6 @@ io.on('connection', (socket) => {
         }
 
         await addUserToDbAndSet(cleanUserId);
-        await loadWalletsFromDb();
 
         let lastRequestTime = userLastRequestTimeMap[cleanUserId] || 0;
         let nowTime = Date.now();
@@ -2513,7 +2612,10 @@ io.on('connection', (socket) => {
             return;
         }
 
-        let currentWalletBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        let currentWalletBal = await runWithUserWalletLock(cleanUserId, async () => {
+            return ensureUserWalletInMemory(cleanUserId);
+        });
+
         if (isWithdraw) {
             const debitResult = await debitWalletBalanceIfSufficient(
                 cleanUserId,
