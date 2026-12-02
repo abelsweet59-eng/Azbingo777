@@ -26,8 +26,40 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "8816726564:AAG3ETw
 const ADMIN_CHAT_IDS = ["371093083", "7906963841"];
 
 const claimedWelcomeBonusUsers = new Set();
+const firstDepositReferralClaimedUsers = new Set();
 const userWallets = {};
 const allRegisteredUsers = new Set();
+const userWalletLocks = new Map();
+
+function runWithUserWalletLock(userId, taskFn) {
+    const key = String(userId || '').trim();
+    if (!key) return Promise.resolve().then(taskFn);
+
+    const prev = userWalletLocks.get(key) || Promise.resolve();
+    const next = prev
+        .catch(() => {})
+        .then(() => taskFn());
+
+    const cleanup = next.finally(() => {
+        if (userWalletLocks.get(key) === cleanup) {
+            userWalletLocks.delete(key);
+        }
+    });
+
+    userWalletLocks.set(key, cleanup);
+    return next;
+}
+
+function normalizePositiveAmount(rawAmount) {
+    const num = Number(rawAmount);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    return Number(num.toFixed(2));
+}
+
+function isAdminId(candidateId) {
+    if (!candidateId) return false;
+    return ADMIN_CHAT_IDS.includes(String(candidateId).trim());
+}
 
 const registeredUserSchema = new mongoose.Schema({
     userId: { type: String, required: true, unique: true },
@@ -108,6 +140,37 @@ async function setWalletBalance(userId, newBalance) {
     return cleanBal;
 }
 
+async function adjustWalletBalance(userId, deltaAmount) {
+    const cleanId = String(userId || '').trim();
+    if (!cleanId) return 0;
+    return runWithUserWalletLock(cleanId, async () => {
+        const currentBal = Number((userWallets[cleanId] || 0).toFixed(2));
+        const delta = Number(deltaAmount) || 0;
+        const nextBal = Number(Math.max(0, currentBal + delta).toFixed(2));
+        userWallets[cleanId] = nextBal;
+        await saveWalletToDb(cleanId, nextBal);
+        return nextBal;
+    });
+}
+
+async function debitWalletBalanceIfSufficient(userId, debitAmount) {
+    const cleanId = String(userId || '').trim();
+    const amount = normalizePositiveAmount(debitAmount);
+    if (!cleanId || amount === null) {
+        return { ok: false, balance: Number((userWallets[cleanId] || 0).toFixed(2)) };
+    }
+    return runWithUserWalletLock(cleanId, async () => {
+        const currentBal = Number((userWallets[cleanId] || 0).toFixed(2));
+        if (currentBal < amount) {
+            return { ok: false, balance: currentBal };
+        }
+        const nextBal = Number((currentBal - amount).toFixed(2));
+        userWallets[cleanId] = nextBal;
+        await saveWalletToDb(cleanId, nextBal);
+        return { ok: true, balance: nextBal };
+    });
+}
+
 async function loadWalletsFromDb() {
     if (!MONGODB_URI || mongoose.connection.readyState !== 1) return;
     try {
@@ -115,8 +178,14 @@ async function loadWalletsFromDb() {
         walletDocs.forEach(w => {
             if (w && w.userId) {
                 const cleanId = String(w.userId).trim();
+                if (userWalletLocks.has(cleanId)) return;
                 const parsedBal = Number(w.balance);
-                userWallets[cleanId] = Number.isFinite(parsedBal) ? Number(parsedBal.toFixed(2)) : 0;
+                if (Number.isFinite(parsedBal) && parsedBal >= 0) {
+                    const cleanDbBal = Number(parsedBal.toFixed(2));
+                    if (userWallets[cleanId] === undefined || cleanDbBal > 0) {
+                        userWallets[cleanId] = cleanDbBal;
+                    }
+                }
             }
         });
     } catch (e) {}
@@ -349,6 +418,18 @@ let gameInterval = null;
 let numberCallInterval = null;
 let winGraceTimeout = null;
 let connectedRealPlayers = [];
+
+function findActiveSocketForUser(userId, preferredSocketId = null) {
+    if (preferredSocketId) {
+        const directSocket = io.sockets.sockets.get(preferredSocketId);
+        if (directSocket) return directSocket;
+    }
+    const cleanId = String(userId || '').trim();
+    if (!cleanId) return null;
+    const matched = onlineRealUsers.find(u => String(u.userId).trim() === cleanId);
+    if (!matched) return null;
+    return io.sockets.sockets.get(matched.socketId) || null;
+}
 
 function getAdminSettingsSnapshot() {
     const activePlayersCount = globalRoom.gameActive && globalRoom.lockedRoundPlayersCount !== null
@@ -770,75 +851,78 @@ async function sendWinnerNotificationToAdmin(winnerNamesStr, cardNum, prizePerWi
 async function announceWinnersAndFinish(winnersDataList) {
     if (!globalRoom.gameActive || isFinishingRound) return;
     isFinishingRound = true;
-    globalRoom.gameActive = false;
 
-    if (numberCallInterval) { clearInterval(numberCallInterval); numberCallInterval = null; }
-    if (winGraceTimeout) { clearTimeout(winGraceTimeout); winGraceTimeout = null; }
+    try {
+        globalRoom.gameActive = false;
 
-    let sanitizedWinners = Array.isArray(winnersDataList) ? [...winnersDataList] : [];
+        if (numberCallInterval) { clearInterval(numberCallInterval); numberCallInterval = null; }
+        if (winGraceTimeout) { clearTimeout(winGraceTimeout); winGraceTimeout = null; }
 
-    if (!enableOnlyRealUsersMode && !globalRoom.allowRealWinnerThisRound) {
-        sanitizedWinners = sanitizedWinners.filter(w => w.isBot === true);
-        if (sanitizedWinners.length === 0) {
-            let fallbackBotName = getRandomBotNames(1)[0];
-            let fallbackCard = Math.floor(Math.random() * 450) + 1;
-            let fallbackCardList = getCartelaNumbers(fallbackCard);
-            let fallbackLine = WINNING_LINES_ALL[Math.floor(Math.random() * WINNING_LINES_ALL.length)];
-            sanitizedWinners.push({
-                username: fallbackBotName,
-                socketId: null,
-                userId: null,
-                isBot: true,
-                cardNum: fallbackCard,
-                matched: getWinningMatchedIndices(fallbackCardList, globalRoom.calledNumbers) || fallbackLine
-            });
-        }
-    }
+        let sanitizedWinners = Array.isArray(winnersDataList) ? [...winnersDataList] : [];
 
-    let primaryWinner = sanitizedWinners[0];
-    let primaryCardNum = primaryWinner.cardNum;
-    let matchedIndices = primaryWinner.matched;
-    let winnerNamesStr = sanitizedWinners.map(w => w.username).join(', ');
-    let winnersCount = sanitizedWinners.length;
-
-    let roundPlayersCount = globalRoom.lockedRoundPlayersCount || globalRoom.playersCount || 1;
-    let roundTotalPrize = globalRoom.lockedRoundPrize !== null
-        ? globalRoom.lockedRoundPrize
-        : Math.floor((roundPlayersCount * 10) * 0.90);
-    let prizePerWinner = Math.floor(roundTotalPrize / winnersCount);
-    let hasRealWinner = sanitizedWinners.some(w => !w.isBot);
-
-    for (let w of sanitizedWinners) {
-        if (!w.isBot && w.userId) {
-            let nextBal = Number(((userWallets[w.userId] || 0) + prizePerWinner).toFixed(2));
-            await setWalletBalance(w.userId, nextBal);
-        }
-    }
-
-    sendWinnerNotificationToAdmin(winnerNamesStr, primaryCardNum, prizePerWinner, hasRealWinner, roundPlayersCount);
-
-    sanitizedWinners.forEach(w => {
-        if (!w.isBot && w.socketId) {
-            let targetSocket = io.sockets.sockets.get(w.socketId);
-            if (targetSocket) {
-                targetSocket.emit('rewardPrize', { prize: prizePerWinner, balance: userWallets[w.userId] });
+        if (!enableOnlyRealUsersMode && !globalRoom.allowRealWinnerThisRound) {
+            sanitizedWinners = sanitizedWinners.filter(w => w.isBot === true);
+            if (sanitizedWinners.length === 0) {
+                let fallbackBotName = getRandomBotNames(1)[0];
+                let fallbackCard = Math.floor(Math.random() * 450) + 1;
+                let fallbackCardList = getCartelaNumbers(fallbackCard);
+                let fallbackLine = WINNING_LINES_ALL[Math.floor(Math.random() * WINNING_LINES_ALL.length)];
+                sanitizedWinners.push({
+                    username: fallbackBotName,
+                    socketId: null,
+                    userId: null,
+                    isBot: true,
+                    cardNum: fallbackCard,
+                    matched: getWinningMatchedIndices(fallbackCardList, globalRoom.calledNumbers) || fallbackLine
+                });
             }
         }
-    });
 
-    io.emit('bingoWinner', {
-        roundId: globalRoom.roundId,
-        username: winnerNamesStr,
-        userId: sanitizedWinners.find(w => !w.isBot)?.socketId || null,
-        cardNum: primaryCardNum,
-        prize: prizePerWinner,
-        calledNumbers: globalRoom.calledNumbers,
-        matchedIndices: matchedIndices,
-        winnersCount: winnersCount,
-        playersCount: roundPlayersCount
-    });
+        let primaryWinner = sanitizedWinners[0];
+        let primaryCardNum = primaryWinner.cardNum;
+        let matchedIndices = primaryWinner.matched;
+        let winnerNamesStr = sanitizedWinners.map(w => w.username).join(', ');
+        let winnersCount = sanitizedWinners.length;
 
-    setTimeout(() => { endRoundAndRestart(); }, 6000);
+        let roundPlayersCount = globalRoom.lockedRoundPlayersCount || globalRoom.playersCount || 1;
+        let roundTotalPrize = globalRoom.lockedRoundPrize !== null
+            ? globalRoom.lockedRoundPrize
+            : Math.floor((roundPlayersCount * 10) * 0.90);
+        let prizePerWinner = Math.floor(roundTotalPrize / winnersCount);
+        let hasRealWinner = sanitizedWinners.some(w => !w.isBot);
+
+        for (let w of sanitizedWinners) {
+            if (!w.isBot && w.userId) {
+                const cleanWId = String(w.userId).trim();
+                const updatedWBal = await adjustWalletBalance(cleanWId, prizePerWinner);
+                const targetSocket = findActiveSocketForUser(cleanWId, w.socketId);
+                if (targetSocket) {
+                    targetSocket.emit('rewardPrize', { prize: prizePerWinner, balance: updatedWBal });
+                }
+            }
+        }
+
+        sendWinnerNotificationToAdmin(winnerNamesStr, primaryCardNum, prizePerWinner, hasRealWinner, roundPlayersCount);
+
+        const realWinnerSocketId = sanitizedWinners.find(w => !w.isBot)?.socketId || null;
+
+        io.emit('bingoWinner', {
+            roundId: globalRoom.roundId,
+            username: winnerNamesStr,
+            userId: realWinnerSocketId,
+            cardNum: primaryCardNum,
+            prize: prizePerWinner,
+            calledNumbers: globalRoom.calledNumbers,
+            matchedIndices: matchedIndices,
+            winnersCount: winnersCount,
+            playersCount: roundPlayersCount
+        });
+
+        setTimeout(() => { endRoundAndRestart(); }, 6000);
+    } catch (err) {
+        isFinishingRound = false;
+        endRoundAndRestart();
+    }
 }
 
 function startMainGameLoop() {
@@ -1191,6 +1275,7 @@ startMainGameLoop();
 let telegramOffset = 0;
 async function pollTelegramUpdates() {
     if (!TELEGRAM_BOT_TOKEN) return;
+    let nextDelayMs = 1000;
     try {
         let response = await axios.get(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates`, {
             params: { offset: telegramOffset, timeout: 30 }
@@ -1212,7 +1297,7 @@ async function pollTelegramUpdates() {
                     let senderChatId = String(update.message.chat.id);
                     await addUserToDbAndSet(senderChatId);
 
-                    if (ADMIN_CHAT_IDS.includes(senderChatId)) {
+                    if (isAdminId(senderChatId)) {
                         let parts = msgText.split(' ');
                         let cmd = parts[0].toLowerCase();
                         let targetUserId = parts[1] ? String(parts[1]).trim() : null;
@@ -1237,9 +1322,8 @@ async function pollTelegramUpdates() {
                         if ((cmd === '/bonus20' || cmd === '/bonus50') && targetUserId) {
                             let bonusAmount = cmd === '/bonus20' ? 20 : 50;
 
-                            let updatedBal = await setWalletBalance(targetUserId, (userWallets[targetUserId] || 0) + bonusAmount);
+                            let updatedBal = await adjustWalletBalance(targetUserId, bonusAmount);
 
-                            let targetUserSocketObj = onlineRealUsers.find(u => u.userId === targetUserId);
                             let bonusPayload = {
                                 type: 'bonus',
                                 amount: bonusAmount,
@@ -1247,18 +1331,16 @@ async function pollTelegramUpdates() {
                                 balance: updatedBal
                             };
 
-                            if (targetUserSocketObj) {
-                                let targetSocket = io.sockets.sockets.get(targetUserSocketObj.socketId);
-                                if (targetSocket) {
-                                    targetSocket.emit('financialApproved', bonusPayload);
+                            let targetSocket = findActiveSocketForUser(targetUserId);
+                            if (targetSocket) {
+                                targetSocket.emit('financialApproved', bonusPayload);
 
-                                    for (let adminChatId of ADMIN_CHAT_IDS) {
-                                        await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-                                            chat_id: adminChatId,
-                                            text: `✅ በተሳካ ሁኔታ ለዩዘር ID: \`${targetUserId}\` የ **${bonusAmount} ብር** ቦነስ ተልኳል!`,
-                                            parse_mode: 'Markdown'
-                                        }).catch(() => {});
-                                    }
+                                for (let adminChatId of ADMIN_CHAT_IDS) {
+                                    await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                                        chat_id: adminChatId,
+                                        text: `✅ በተሳካ ሁኔታ ለዩዘር ID: \`${targetUserId}\` የ **${bonusAmount} ብር** ቦነስ ተልኳል!`,
+                                        parse_mode: 'Markdown'
+                                    }).catch(() => {});
                                 }
                             } else {
                                 if (!offlineApprovedQueue[targetUserId]) {
@@ -1291,9 +1373,21 @@ async function pollTelegramUpdates() {
 
                 if (update.callback_query) {
                     let callbackQuery = update.callback_query;
-                    let data = callbackQuery.data;
+                    let actorId = callbackQuery.from && callbackQuery.from.id ? String(callbackQuery.from.id) : null;
+                    let data = callbackQuery.data || '';
                     let chatId = callbackQuery.message.chat.id;
                     let messageId = callbackQuery.message.message_id;
+
+                    if (!isAdminId(actorId) && !isAdminId(chatId)) {
+                        try {
+                            await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/answerCallbackQuery`, {
+                                callback_query_id: callbackQuery.id,
+                                text: "⛔ ይህንን እርምጃ ለመፈጸም የአድሚን ፈቃድ የለዎትም!",
+                                show_alert: true
+                            });
+                        } catch (e) {}
+                        continue;
+                    }
 
                     let parts = data.split('_');
                     let action = parts[0];
@@ -1316,19 +1410,25 @@ async function pollTelegramUpdates() {
                         continue;
                     }
 
-                    let targetSocket = io.sockets.sockets.get(reqData.socketId);
+                    delete pendingRequests[requestId];
+
+                    const cleanTargetUserId = String(reqData.userId).trim();
+                    let targetSocket = findActiveSocketForUser(cleanTargetUserId, reqData.socketId);
                     let reqType = String(reqData.type || 'deposit').toLowerCase().trim();
                     let rawAmount = Number(reqData.amount) || 0;
                     let finalAmountForClient = (reqType === 'withdraw' || reqType === 'withdrawal') ? -Math.abs(rawAmount) : Math.abs(rawAmount);
 
                     if (action === 'app') {
-                        if (reqType === 'deposit' || reqType === 'bonus') {
-                            await setWalletBalance(reqData.userId, (userWallets[reqData.userId] || 0) + Math.abs(rawAmount));
+                        let resultingBal = Number((userWallets[cleanTargetUserId] || 0).toFixed(2));
 
-                            let referrerId = userReferrers[reqData.userId];
-                            if (referrerId) {
+                        if (reqType === 'deposit' || reqType === 'bonus') {
+                            resultingBal = await adjustWalletBalance(cleanTargetUserId, Math.abs(rawAmount));
+
+                            let referrerId = userReferrers[cleanTargetUserId];
+                            if (referrerId && reqType === 'deposit' && !firstDepositReferralClaimedUsers.has(cleanTargetUserId)) {
+                                firstDepositReferralClaimedUsers.add(cleanTargetUserId);
                                 let bonusForReferrer = 5;
-                                let updatedRefBal = await setWalletBalance(referrerId, (userWallets[referrerId] || 0) + bonusForReferrer);
+                                let updatedRefBal = await adjustWalletBalance(referrerId, bonusForReferrer);
                                 referralEarnings[referrerId] = Number(((referralEarnings[referrerId] || 0) + bonusForReferrer).toFixed(2));
 
                                 let refPayload = {
@@ -1338,13 +1438,10 @@ async function pollTelegramUpdates() {
                                     balance: updatedRefBal
                                 };
 
-                                let refSocketObj = onlineRealUsers.find(u => u.userId === referrerId);
-                                if (refSocketObj) {
-                                    let refSocket = io.sockets.sockets.get(refSocketObj.socketId);
-                                    if (refSocket) {
-                                        refSocket.emit('financialApproved', refPayload);
-                                        refSocket.emit('chatNotification', { message: `🎁 ዎው! ጓደኛዎ የመጀመሪያውን ዲፖዚት በማድረጉ 5 ብር የሪፈራል ቦነስ አግኝተዋል!` });
-                                    }
+                                let refSocket = findActiveSocketForUser(referrerId);
+                                if (refSocket) {
+                                    refSocket.emit('financialApproved', refPayload);
+                                    refSocket.emit('chatNotification', { message: `🎁 ዎው! ጓደኛዎ የመጀመሪያውን ዲፖዚት በማድረጉ 5 ብር የሪፈራል ቦነስ አግኝተዋል!` });
                                 } else {
                                     if (!offlineApprovedQueue[referrerId]) offlineApprovedQueue[referrerId] = [];
                                     offlineApprovedQueue[referrerId].push(refPayload);
@@ -1353,7 +1450,7 @@ async function pollTelegramUpdates() {
                                 for (let adminChatId of ADMIN_CHAT_IDS) {
                                     await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
                                         chat_id: adminChatId,
-                                        text: `🎁 *ሪፈራል ቦነስ የተሰጠ:* ዩዘር ID \`${referrerId}\` ጓደኛው ዲፖዚት በማድረጉ 5 ብር ተሸልሟል!`,
+                                        text: `🎁 *ሪፈራል ቦነስ የተሰጠ:* ዩዘር ID \`${referrerId}\` ጓደኛው የመጀመሪያ ዲፖዚት በማድረጉ 5 ብር ተሸልሟል!`,
                                         parse_mode: 'Markdown'
                                     }).catch(() => {});
                                 }
@@ -1364,16 +1461,16 @@ async function pollTelegramUpdates() {
                             type: reqData.type,
                             amount: rawAmount,
                             adjustedAmount: finalAmountForClient,
-                            balance: userWallets[reqData.userId] || 0
+                            balance: resultingBal
                         };
 
                         if (targetSocket) {
                             targetSocket.emit('financialApproved', successPayload);
                         } else {
-                            if (!offlineApprovedQueue[reqData.userId]) {
-                                offlineApprovedQueue[reqData.userId] = [];
+                            if (!offlineApprovedQueue[cleanTargetUserId]) {
+                                offlineApprovedQueue[cleanTargetUserId] = [];
                             }
-                            offlineApprovedQueue[reqData.userId].push(successPayload);
+                            offlineApprovedQueue[cleanTargetUserId].push(successPayload);
                         }
 
                         if (reqData.chatId) {
@@ -1385,7 +1482,7 @@ async function pollTelegramUpdates() {
                             }).catch(() => {});
                         }
 
-                        let approvedFinalText = `✅ *ጥያቄው ተረጋግጦ ጸድቋል!* \n👤 ስም: *${reqData.username}*\n🆔 ዩዘር ID: \`${reqData.userId}\`\n💰 መጠን: *${reqData.amount} ብር*\n⏱ የላከበት ሰዓት: _${reqData.requestTimeStr || 'N/A'}_\n🆔 ሪኩዌስት ID: \`${requestId}\`\n✨ *(ሁኔታ: በአድሚን ጸድቆ ተጠናቋል)*`;
+                        let approvedFinalText = `✅ *ጥያቄው ተረጋግጦ ጸድቋል!* \n👤 ስም: *${reqData.username}*\n🆔 ዩዘር ID: \`${cleanTargetUserId}\`\n💰 መጠን: *${reqData.amount} ብር*\n⏱ የላከበት ሰዓት: _${reqData.requestTimeStr || 'N/A'}_\n🆔 ሪኩዌስት ID: \`${requestId}\`\n✨ *(ሁኔታ: በአድሚን ጸድቆ ተጠናቋል)*`;
 
                         for (let adminId of ADMIN_CHAT_IDS) {
                             try {
@@ -1404,8 +1501,9 @@ async function pollTelegramUpdates() {
                         }
 
                     } else {
+                        let finalRejectedBalance = Number((userWallets[cleanTargetUserId] || 0).toFixed(2));
                         if (reqType === 'withdraw' || reqType === 'withdrawal') {
-                            await setWalletBalance(reqData.userId, (userWallets[reqData.userId] || 0) + Math.abs(rawAmount));
+                            finalRejectedBalance = await adjustWalletBalance(cleanTargetUserId, Math.abs(rawAmount));
                         }
 
                         if (reqData.chatId) {
@@ -1417,19 +1515,18 @@ async function pollTelegramUpdates() {
                             }).catch(() => {});
                         }
 
-                        let finalRejectedBalance = userWallets[reqData.userId] || 0;
                         if (targetSocket) {
                             targetSocket.emit('financialRejected', { type: reqData.type, amount: rawAmount, balance: finalRejectedBalance, status: 'rejected' });
                             targetSocket.emit('updateBalance', { balance: finalRejectedBalance });
                         } else {
-                            if (!offlineApprovedQueue[reqData.userId]) offlineApprovedQueue[reqData.userId] = [];
-                            offlineApprovedQueue[reqData.userId].push({
+                            if (!offlineApprovedQueue[cleanTargetUserId]) offlineApprovedQueue[cleanTargetUserId] = [];
+                            offlineApprovedQueue[cleanTargetUserId].push({
                                 type: 'balance_update',
                                 balance: finalRejectedBalance
                             });
                         }
 
-                        let rejectedFinalText = `❌ *ጥያቄው ተሰርዟል!* \n👤 ስም: *${reqData.username}*\n🆔 ዩዘር ID: \`${reqData.userId}\`\n💰 መጠን: *${reqData.amount} ብር*\n⏱ የላከበት ሰዓት: _${reqData.requestTimeStr || 'N/A'}_\n🆔 ሪኩዌስት ID: \`${requestId}\`\n⚠️ *(ሁኔታ: በአድሚን ተሰርዟል - ብሩ ተመልሷል)*`;
+                        let rejectedFinalText = `❌ *ጥያቄው ተሰርዟል!* \n👤 ስም: *${reqData.username}*\n🆔 ዩዘር ID: \`${cleanTargetUserId}\`\n💰 መጠን: *${reqData.amount} ብር*\n⏱ የላከበት ሰዓት: _${reqData.requestTimeStr || 'N/A'}_\n🆔 ሪኩዌስት ID: \`${requestId}\`\n⚠️ *(ሁኔታ: በአድሚን ተሰርዟል - ብሩ ተመልሷል)*`;
 
                         for (let adminId of ADMIN_CHAT_IDS) {
                             try {
@@ -1448,22 +1545,23 @@ async function pollTelegramUpdates() {
                         }
                     }
 
-                    delete pendingRequests[requestId];
-
                     try {
                         await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/answerCallbackQuery`, { callback_query_id: callbackQuery.id });
                     } catch (e) {}
                 }
             }
         }
-    } catch (err) {}
-    setTimeout(pollTelegramUpdates, 1000);
+    } catch (err) {
+        nextDelayMs = 3000;
+    }
+    setTimeout(pollTelegramUpdates, nextDelayMs);
 }
 setTimeout(pollTelegramUpdates, 2000);
 
 async function sendAdminFinancialRequest(requestId, type, amount, username, userId, currentBalance, phone, receipt) {
     if (!TELEGRAM_BOT_TOKEN || !ADMIN_CHAT_IDS.length) return;
-    let reqTypeTitle = type === 'deposit' ? '💳 ቴሌብር ዲፖዚት' : '🏧 ቴሌብር ዊዝድሮዋል';
+    let isWithdraw = (type === 'withdraw' || type === 'withdrawal');
+    let reqTypeTitle = isWithdraw ? '🏧 ቴሌብር ዊዝድሮዋል' : '💳 ቴሌብር ዲፖዚት';
     let requestTimeStr = new Date().toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' });
 
     let message = `🔔 *AZ BINGO - ${reqTypeTitle}*\n\n👤 ስም: *${username || 'ተጫዋች'}*\n🆔 ዩዘር ID: \`${userId}\`\n💰 ቀሪ ሂሳብ: *${currentBalance} ብር*\n📥 የጠየቀው: *${amount} ብር*\n📱 ስልክ: ${phone || 'አልተሰጠም'}\n⏱ የላከበት ሰዓት: _${requestTimeStr}_\n🆔 ሪኩዌስት ID: \`${requestId}\``;
@@ -1488,14 +1586,29 @@ async function sendAdminFinancialRequest(requestId, type, amount, username, user
 
 app.post('/api/financial-request', async (req, bodyRes) => {
     try {
-        let { type, amount, username, userId, currentBalance, receiptText, receiptImage } = req.body;
+        let { type, amount, username, userId, receiptText, receiptImage } = req.body;
+        const normalizedType = String(type || 'deposit').toLowerCase().trim();
+        const isWithdraw = (normalizedType === 'withdraw' || normalizedType === 'withdrawal');
 
-        if (type === 'deposit' && isDepositLocked) {
+        if (!isWithdraw && isDepositLocked) {
+            return bodyRes.json({ success: false, message: "⚠️ ለጊዜው በሲስተም ጥገና ምክንያት አገልግሎት አይሰጥም!" });
+        }
+        if (isWithdraw && isWithdrawLocked) {
             return bodyRes.json({ success: false, message: "⚠️ ለጊዜው በሲስተም ጥገና ምክንያት አገልግሎት አይሰጥም!" });
         }
 
-        let cleanUserId = String(userId || 'unknown');
+        const parsedAmount = normalizePositiveAmount(amount);
+        if (parsedAmount === null) {
+            return bodyRes.json({ success: false, message: "⚠️ እባክዎ ትክክለኛ የብር መጠን ያስገቡ!" });
+        }
+
+        let cleanUserId = String(userId || '').trim();
+        if (!/^\d+$/.test(cleanUserId)) {
+            return bodyRes.json({ success: false, message: "⚠️ ትክክለኛ የተጠቃሚ ID አልተገኘም!" });
+        }
+
         await addUserToDbAndSet(cleanUserId);
+        await loadWalletsFromDb();
 
         let lastRequestTime = userLastRequestTimeMap[cleanUserId] || 0;
         let nowTime = Date.now();
@@ -1507,19 +1620,13 @@ app.post('/api/financial-request', async (req, bodyRes) => {
             return bodyRes.json({ success: false, message: `⚠️ እባክዎ ተጨማሪ የክፍያ ጥያቄ ከማስተላለፍዎ በፊት ${remainingMins} ደቂቃ ይጠብቁ!` });
         }
 
-        let existingUserPendingReq = Object.values(pendingRequests).find(r => r.userId === cleanUserId);
-        if (existingUserPendingReq) {
-            return bodyRes.json({ success: false, message: "⚠️ ገና ያልጸደቀ የክፍያ ጥያቄ አለዎት! እባክዎ አድሚኑ እስኪቀበለው ይጠብቁ።" });
-        }
-
-        let parsedAmount = Number(amount) || 0;
-        let currentWalletBal = userWallets[cleanUserId] || 0;
-
-        if (type === 'withdraw' || type === 'withdrawal') {
-            if (currentWalletBal < parsedAmount) {
+        let updatedWalletBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        if (isWithdraw) {
+            const debitResult = await debitWalletBalanceIfSufficient(cleanUserId, parsedAmount);
+            if (!debitResult.ok) {
                 return bodyRes.json({ success: false, message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" });
             }
-            await setWalletBalance(cleanUserId, currentWalletBal - parsedAmount);
+            updatedWalletBal = debitResult.balance;
         }
 
         userLastRequestTimeMap[cleanUserId] = nowTime;
@@ -1529,17 +1636,18 @@ app.post('/api/financial-request', async (req, bodyRes) => {
 
         pendingRequests[requestId] = {
             userId: cleanUserId,
-            chatId: userId,
-            type,
+            chatId: cleanUserId,
+            type: normalizedType,
             amount: parsedAmount,
-            username,
+            username: username || 'ተጫዋች',
             socketId: null,
             timestamp: Date.now(),
             requestTimeStr: requestTimeStr,
             status: 'pending'
         };
 
-        let caption = `🔔 *AZ BINGO - 💳 ቴሌብር ዲፖዚት*\n\n👤 ስም: *${username || 'ተጫዋች'}*\n🆔 ዩዘር ID: \`${userId}\`\n💰 ቀሪ ሂሳብ: *${userWallets[cleanUserId]} ብር*\n📥 የጠየቀው: *${parsedAmount} ብር*\n⏱ የላከበት ሰዓት: _${requestTimeStr}_\n🆔 ሪኩዌስት ID: \`${requestId}\``;
+        const reqTypeTitle = isWithdraw ? '🏧 ቴሌብር ዊዝድሮዋል' : '💳 ቴሌብር ዲፖዚት';
+        let caption = `🔔 *AZ BINGO - ${reqTypeTitle}*\n\n👤 ስም: *${username || 'ተጫዋች'}*\n🆔 ዩዘር ID: \`${cleanUserId}\`\n💰 ቀሪ ሂሳብ: *${updatedWalletBal} ብር*\n📥 የጠየቀው: *${parsedAmount} ብር*\n⏱ የላከበት ሰዓት: _${requestTimeStr}_\n🆔 ሪኩዌስት ID: \`${requestId}\``;
 
         if (receiptText) {
             caption += `\n\n📄 *የደረሰኝ ጽሑፍ (SMS):*\n\`${receiptText}\``;
@@ -1589,10 +1697,10 @@ app.post('/api/financial-request', async (req, bodyRes) => {
         bodyRes.json({
             success: true,
             message: "✅ ጥያቄዎ ለአድሚን ተልኳል!",
-            newBalance: userWallets[cleanUserId],
+            newBalance: updatedWalletBal,
             request: {
                 id: requestId,
-                type: type,
+                type: normalizedType,
                 amount: parsedAmount,
                 status: 'pending',
                 time: requestTimeStr
@@ -1626,15 +1734,16 @@ app.post('/api/ludo/balance/sync', async (req, res) => {
         }
         await loadWalletsFromDb();
 
-        if (req.body.delta !== undefined && !Number.isNaN(Number(req.body.delta))) {
-            const currentBal = Number(userWallets[cleanUserId] || 0);
-            const updatedBal = await setWalletBalance(cleanUserId, currentBal + Number(req.body.delta));
+        if (req.body.delta !== undefined && Number.isFinite(Number(req.body.delta))) {
+            const updatedBal = await adjustWalletBalance(cleanUserId, Number(req.body.delta));
             io.emit('ludoBalanceUpdated', { userId: cleanUserId, balance: updatedBal });
             return res.json({ success: true, userId: cleanUserId, balance: updatedBal });
         }
 
-        if (req.body.balance !== undefined && !Number.isNaN(Number(req.body.balance))) {
-            const updatedBal = await setWalletBalance(cleanUserId, Number(req.body.balance));
+        if (req.body.balance !== undefined && Number.isFinite(Number(req.body.balance)) && Number(req.body.balance) >= 0) {
+            const updatedBal = await runWithUserWalletLock(cleanUserId, async () => {
+                return setWalletBalance(cleanUserId, Number(req.body.balance));
+            });
             io.emit('ludoBalanceUpdated', { userId: cleanUserId, balance: updatedBal });
             return res.json({ success: true, userId: cleanUserId, balance: updatedBal });
         }
@@ -1662,20 +1771,14 @@ io.on('connection', (socket) => {
 
     socket.on('registerRealUser', async (userData) => {
         if (userData && userData.userId) {
-            let userId = String(userData.userId);
+            let userId = String(userData.userId).trim();
+            if (!userId) return;
+
+            socket.data.userId = userId;
 
             await addUserToDbAndSet(userId);
             await loadWalletsFromDb();
             await loadClaimedWelcomeBonusUsersFromDb();
-
-            let clientBalance = userData.balance !== undefined ? parseFloat(userData.balance) : 0;
-            if (isNaN(clientBalance) || clientBalance < 0) clientBalance = 0;
-
-            if (userWallets[userId] === undefined) {
-                await setWalletBalance(userId, clientBalance);
-            } else if (clientBalance > 0 && (userWallets[userId] || 0) === 0 && !claimedWelcomeBonusUsers.has(userId)) {
-                await setWalletBalance(userId, clientBalance);
-            }
 
             if (!globalRoom.gameActive) {
                 Object.keys(globalRoom.playerRoundCards).forEach(sId => {
@@ -1690,17 +1793,28 @@ io.on('connection', (socket) => {
             onlineRealUsers = onlineRealUsers.filter(u => u.userId !== userId);
             onlineRealUsers.push({ socketId: socket.id, userId: userId, username: userData.username || 'No Username', fullName: userData.fullName || 'ተጫዋች' });
 
-            if (!claimedWelcomeBonusUsers.has(userId) && userWallets[userId] === 0) {
-                await markWelcomeBonusClaimed(userId);
-                let updatedWelcomeBal = await setWalletBalance(userId, (userWallets[userId] || 0) + 20);
-                socket.emit('welcomeBonusGranted', {
-                    amount: 20,
-                    balance: updatedWelcomeBal,
-                    message: "እንኳን ደህና መጡ! የመጀመሪያ የአንድ ጊዜ የ20 ብር ቦነስ ተሰጥቷል!"
-                });
-            } else {
-                await markWelcomeBonusClaimed(userId);
-            }
+            let currentWalletAfterInit = await runWithUserWalletLock(userId, async () => {
+                if (userWallets[userId] === undefined) {
+                    userWallets[userId] = 0;
+                    await saveWalletToDb(userId, 0);
+                }
+
+                if (!claimedWelcomeBonusUsers.has(userId) && (userWallets[userId] || 0) === 0) {
+                    await markWelcomeBonusClaimed(userId);
+                    const nextBal = Number(((userWallets[userId] || 0) + 20).toFixed(2));
+                    userWallets[userId] = nextBal;
+                    await saveWalletToDb(userId, nextBal);
+                    socket.emit('welcomeBonusGranted', {
+                        amount: 20,
+                        balance: nextBal,
+                        message: "እንኳን ደህና መጡ! የመጀመሪያ የአንድ ጊዜ የ20 ብር ቦነስ ተሰጥቷል!"
+                    });
+                } else {
+                    await markWelcomeBonusClaimed(userId);
+                }
+
+                return Number((userWallets[userId] || 0).toFixed(2));
+            });
 
             if (offlineApprovedQueue[userId] && offlineApprovedQueue[userId].length > 0) {
                 offlineApprovedQueue[userId].forEach(item => {
@@ -1713,7 +1827,7 @@ io.on('connection', (socket) => {
             let myReferralLink = `https://t.me/${botUsername}?start=${userId}`;
             let myTotalEarnings = referralEarnings[userId] || 0;
 
-            socket.emit('updateBalance', { balance: userWallets[userId] });
+            socket.emit('updateBalance', { balance: currentWalletAfterInit });
             socket.emit('referralData', { referralLink: myReferralLink, totalEarnings: myTotalEarnings });
             socket.emit('adminSettingsSync', getAdminSettingsSnapshot());
 
@@ -1730,11 +1844,13 @@ io.on('connection', (socket) => {
         const cleanUserId = String(data.userId).trim();
         await loadWalletsFromDb();
 
-        let nextBal = userWallets[cleanUserId] || 0;
-        if (data.delta !== undefined && !Number.isNaN(Number(data.delta))) {
-            nextBal = await setWalletBalance(cleanUserId, nextBal + Number(data.delta));
-        } else if (data.balance !== undefined && !Number.isNaN(Number(data.balance))) {
-            nextBal = await setWalletBalance(cleanUserId, Number(data.balance));
+        let nextBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        if (data.delta !== undefined && Number.isFinite(Number(data.delta))) {
+            nextBal = await adjustWalletBalance(cleanUserId, Number(data.delta));
+        } else if (data.balance !== undefined && Number.isFinite(Number(data.balance)) && Number(data.balance) >= 0) {
+            nextBal = await runWithUserWalletLock(cleanUserId, async () => {
+                return setWalletBalance(cleanUserId, Number(data.balance));
+            });
         }
 
         socket.emit('updateBalance', { balance: nextBal });
@@ -1813,10 +1929,11 @@ io.on('connection', (socket) => {
     });
 
     socket.on('adminToggleLock', (data) => {
+        if (!data) return;
         if (data.type === 'deposit') {
-            isDepositLocked = data.locked;
+            isDepositLocked = Boolean(data.locked);
         } else if (data.type === 'withdraw') {
-            isWithdrawLocked = data.locked;
+            isWithdrawLocked = Boolean(data.locked);
         }
         io.emit('financialLockStatus', { isDepositLocked, isWithdrawLocked });
         io.emit('adminSettingsSync', getAdminSettingsSnapshot());
@@ -1825,8 +1942,8 @@ io.on('connection', (socket) => {
 
     socket.on('adminUpdateTelebirr', (data) => {
         if (data && data.phone) {
-            telebirrConfig.phone = data.phone;
-            if (data.name) telebirrConfig.name = data.name;
+            telebirrConfig.phone = String(data.phone).trim();
+            if (data.name) telebirrConfig.name = String(data.name).trim();
 
             saveTelebirrConfigToDisk();
             io.emit('telebirrConfigUpdated', telebirrConfig);
@@ -1862,33 +1979,29 @@ io.on('connection', (socket) => {
     });
 
     socket.on('adminSendBonus', async (data) => {
-        if (socket.id) {
-            let targetUserId = String(data.targetUserId).trim();
-            let bonusAmount = Number(data.amount) || 20;
+        if (!data || !data.targetUserId) return;
+        let targetUserId = String(data.targetUserId).trim();
+        let bonusAmount = normalizePositiveAmount(data.amount) || 20;
 
-            let updatedBal = await setWalletBalance(targetUserId, (userWallets[targetUserId] || 0) + bonusAmount);
+        let updatedBal = await adjustWalletBalance(targetUserId, bonusAmount);
 
-            let bonusPayload = {
-                type: 'bonus',
-                amount: bonusAmount,
-                adjustedAmount: bonusAmount,
-                balance: updatedBal
-            };
+        let bonusPayload = {
+            type: 'bonus',
+            amount: bonusAmount,
+            adjustedAmount: bonusAmount,
+            balance: updatedBal
+        };
 
-            let targetUserSocketObj = onlineRealUsers.find(u => u.userId === targetUserId);
-            if (targetUserSocketObj) {
-                let targetSocket = io.sockets.sockets.get(targetUserSocketObj.socketId);
-                if (targetSocket) {
-                    targetSocket.emit('financialApproved', bonusPayload);
-                    socket.emit('adminBonusResponse', { success: true, message: `✅ ለዩዘር ID (${targetUserId}) ${bonusAmount} ብር ቦነስ ተልኮ አካውንቱ ላይ ገቢ ሆኗል!` });
-                }
-            } else {
-                if (!offlineApprovedQueue[targetUserId]) {
-                    offlineApprovedQueue[targetUserId] = [];
-                }
-                offlineApprovedQueue[targetUserId].push(bonusPayload);
-                socket.emit('adminBonusResponse', { success: true, message: `📌 ዩዘሩ ኦንላይን አይደለም። አፕ ሲከፍት የ ${bonusAmount} ብር ቦነሱ በራስ-ሰር አካውንቱ ላይ ይገባል!` });
+        let targetSocket = findActiveSocketForUser(targetUserId);
+        if (targetSocket) {
+            targetSocket.emit('financialApproved', bonusPayload);
+            socket.emit('adminBonusResponse', { success: true, message: `✅ ለዩዘር ID (${targetUserId}) ${bonusAmount} ብር ቦነስ ተልኮ አካውንቱ ላይ ገቢ ሆኗል!` });
+        } else {
+            if (!offlineApprovedQueue[targetUserId]) {
+                offlineApprovedQueue[targetUserId] = [];
             }
+            offlineApprovedQueue[targetUserId].push(bonusPayload);
+            socket.emit('adminBonusResponse', { success: true, message: `📌 ዩዘሩ ኦንላይን አይደለም። አፕ ሲከፍት የ ${bonusAmount} ብር ቦነሱ በራስ-ሰር አካውንቱ ላይ ይገባል!` });
         }
     });
 
@@ -1946,10 +2059,15 @@ io.on('connection', (socket) => {
 
     socket.on('confirmCards', async (data) => {
         if (data && data.cards && Array.isArray(data.cards)) {
-            let userId = String(data.userId || 'unknown');
+            let userId = String(data.userId || '').trim();
+            if (!userId) {
+                socket.emit('cardSelectionError', "⚠️ የተጠቃሚ መታወቂያ አልተገኘም!");
+                return;
+            }
+
             await addUserToDbAndSet(userId);
             await loadWalletsFromDb();
-            let cleanCards = data.cards.map(Number).filter(n => n >= 1 && n <= 500);
+            let cleanCards = Array.from(new Set(data.cards.map(Number).filter(n => n >= 1 && n <= 500)));
 
             if (cleanCards.length === 0 || cleanCards.length > 2) {
                 socket.emit('cardSelectionError', "⚠️ ከ 1 እስከ 2 ካርድ ብቻ መምረጥ ይችላሉ!");
@@ -1961,16 +2079,6 @@ io.on('connection', (socket) => {
                 return;
             }
 
-            let clientPassedBal = (data.balance !== undefined && !isNaN(parseFloat(data.balance)))
-                ? Math.max(0, parseFloat(data.balance))
-                : 0;
-
-            if (userWallets[userId] === undefined) {
-                await setWalletBalance(userId, clientPassedBal);
-            } else if ((userWallets[userId] || 0) === 0 && clientPassedBal > 0) {
-                await setWalletBalance(userId, clientPassedBal);
-            }
-
             let prevCards = (globalRoom.playerRoundCards[socket.id] && Array.isArray(globalRoom.playerRoundCards[socket.id].cards))
                 ? globalRoom.playerRoundCards[socket.id].cards
                 : [];
@@ -1978,14 +2086,26 @@ io.on('connection', (socket) => {
             let newCost = cleanCards.length * 10;
             let diffCost = newCost - prevCost;
 
-            let currentBal = parseFloat(userWallets[userId] || 0);
-            if (diffCost > 0 && currentBal < diffCost) {
+            const cardTxResult = await runWithUserWalletLock(userId, async () => {
+                if (userWallets[userId] === undefined) {
+                    userWallets[userId] = 0;
+                    await saveWalletToDb(userId, 0);
+                }
+                const currentBal = Number((userWallets[userId] || 0).toFixed(2));
+                if (diffCost > 0 && currentBal < diffCost) {
+                    return { ok: false, balance: currentBal };
+                }
+                const nextBal = Number(Math.max(0, currentBal - diffCost).toFixed(2));
+                userWallets[userId] = nextBal;
+                await saveWalletToDb(userId, nextBal);
+                return { ok: true, balance: nextBal };
+            });
+
+            if (!cardTxResult.ok) {
                 socket.emit('cardSelectionError', "⚠️ በቂ ሂሳብ የለዎትም!");
-                socket.emit('updateBalance', { balance: currentBal });
+                socket.emit('updateBalance', { balance: cardTxResult.balance });
                 return;
             }
-
-            let nextBal = await setWalletBalance(userId, Math.max(0, currentBal - diffCost));
 
             globalRoom.playerRoundCards[socket.id] = {
                 cards: cleanCards,
@@ -2001,12 +2121,13 @@ io.on('connection', (socket) => {
                 updateRoomPlayersAndPot(true);
             }
 
-            socket.emit('cardSelectionSuccess', { roundId: globalRoom.roundId, balance: nextBal });
-            socket.emit('updateBalance', { balance: nextBal });
+            socket.emit('cardSelectionSuccess', { roundId: globalRoom.roundId, balance: cardTxResult.balance });
+            socket.emit('updateBalance', { balance: cardTxResult.balance });
         }
     });
 
     socket.on('adminSetNextWinner', (data) => {
+        if (!data) return;
         let winnerType = data.winnerType ? String(data.winnerType).trim() : null;
 
         if (winnerType === 'only_real_users_mode') {
@@ -2029,16 +2150,34 @@ io.on('connection', (socket) => {
     });
 
     socket.on('financialRequest', async (data) => {
-        data.type = data.type || 'deposit';
-        let { type, amount, username, userId, currentBalance, phone, receipt, telegramChatId } = data;
+        if (!data) return;
+        const normalizedType = String(data.type || 'deposit').toLowerCase().trim();
+        const isWithdraw = (normalizedType === 'withdraw' || normalizedType === 'withdrawal');
+        let { amount, username, userId, phone, receipt, telegramChatId } = data;
 
-        if ((type === 'withdraw' || type === 'withdrawal') && isWithdrawLocked) {
+        if (isWithdraw && isWithdrawLocked) {
+            socket.emit('financialError', { message: "⚠️ ለጊዜው በሲስተም ጥገና ምክንያት አገልግሎት አይሰጥም!" });
+            return;
+        }
+        if (!isWithdraw && isDepositLocked) {
             socket.emit('financialError', { message: "⚠️ ለጊዜው በሲስተም ጥገና ምክንያት አገልግሎት አይሰጥም!" });
             return;
         }
 
-        let cleanUserId = String(userId || 'unknown');
+        const parsedAmount = normalizePositiveAmount(amount);
+        if (parsedAmount === null) {
+            socket.emit('financialError', { message: "⚠️ እባክዎ ትክክለኛ የብር መጠን ያስገቡ!" });
+            return;
+        }
+
+        let cleanUserId = String(userId || '').trim();
+        if (!cleanUserId) {
+            socket.emit('financialError', { message: "⚠️ የተጠቃሚ መታወቂያ አልተገኘም!" });
+            return;
+        }
+
         await addUserToDbAndSet(cleanUserId);
+        await loadWalletsFromDb();
 
         let lastRequestTime = userLastRequestTimeMap[cleanUserId] || 0;
         let nowTime = Date.now();
@@ -2051,25 +2190,18 @@ io.on('connection', (socket) => {
             return;
         }
 
-        let existingUserPendingReq = Object.values(pendingRequests).find(r => r.userId === cleanUserId);
-        if (existingUserPendingReq) {
-            socket.emit('financialError', { message: "⚠️ ገና ያልጸደቀ የክፍያ ጥያቄ አለዎት! እባክዎ አድሚኑ እስኪቀበለው ይጠብቁ።" });
-            return;
-        }
-
-        userLastRequestTimeMap[cleanUserId] = nowTime;
-
-        let parsedAmount = Number(amount) || 0;
-        let currentWalletBal = userWallets[cleanUserId] || 0;
-
-        if (type === 'withdraw' || type === 'withdrawal') {
-            if (currentWalletBal < parsedAmount) {
+        let currentWalletBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
+        if (isWithdraw) {
+            const debitResult = await debitWalletBalanceIfSufficient(cleanUserId, parsedAmount);
+            if (!debitResult.ok) {
                 socket.emit('financialError', { message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" });
                 return;
             }
-            let updatedWithdrawBal = await setWalletBalance(cleanUserId, currentWalletBal - parsedAmount);
-            socket.emit('updateBalance', { balance: updatedWithdrawBal });
+            currentWalletBal = debitResult.balance;
+            socket.emit('updateBalance', { balance: currentWalletBal });
         }
+
+        userLastRequestTimeMap[cleanUserId] = nowTime;
 
         let requestId = 'req_' + socket.id.substring(0, 5) + '_' + Math.floor(Math.random() * 1000000) + '_' + Date.now();
         let requestTimeStr = new Date().toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' });
@@ -2077,23 +2209,23 @@ io.on('connection', (socket) => {
         pendingRequests[requestId] = {
             userId: cleanUserId,
             chatId: telegramChatId || cleanUserId,
-            type,
+            type: normalizedType,
             amount: parsedAmount,
-            username,
+            username: username || 'ተጫዋች',
             socketId: socket.id,
             timestamp: Date.now(),
             requestTimeStr: requestTimeStr,
             status: 'pending'
         };
 
-        sendAdminFinancialRequest(requestId, type, parsedAmount, username, cleanUserId, userWallets[cleanUserId], phone, receipt);
+        sendAdminFinancialRequest(requestId, normalizedType, parsedAmount, username, cleanUserId, currentWalletBal, phone, receipt);
         socket.emit('requestSubmitted', {
             success: true,
             message: "✅ ጥያቄዎ ለአድሚን ተልኳል!",
-            balance: userWallets[cleanUserId],
+            balance: currentWalletBal,
             request: {
                 id: requestId,
-                type: type,
+                type: normalizedType,
                 amount: parsedAmount,
                 status: 'pending',
                 time: requestTimeStr
