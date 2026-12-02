@@ -32,7 +32,43 @@ const allRegisteredUsers = new Set();
 const userWalletLocks = new Map();
 
 const LUDO_SYSTEM_NAMES = ['አጫዋች አንድ', 'አጫዋች ሁለት', 'አጫዋች ሶስት', 'አጫዋች አራት'];
+
+const LUDO_BASE_DICE_PERCENTS = [13, 17, 15, 13, 13, 28];
+const LUDO_PERCENT_LOOP = [
+    [13, 17, 15, 13, 13, 29],
+    [15, 15, 17, 11, 15, 25],
+    [13, 17, 15, 13, 11, 31],
+    [15, 15, 13, 15, 13, 27]
+];
+let ludoRoundCounter = 1;
+let ludoPercentLoopIndex = 0;
+
+function generateLudoRoundId() {
+    const now = new Date(Date.now() + 3 * 60 * 60 * 1000);
+    const yy = String(now.getUTCFullYear()).slice(-2);
+    const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(now.getUTCDate()).padStart(2, '0');
+    const seq = String(ludoRoundCounter++).padStart(3, '0');
+    const rnd = Math.floor(100 + Math.random() * 900);
+    return `LUDO-${yy}${mm}${dd}-${seq}${rnd}`;
+}
+
+function getNextLudoRoundProfile() {
+    const loopWeights = LUDO_PERCENT_LOOP[ludoPercentLoopIndex % LUDO_PERCENT_LOOP.length];
+    ludoPercentLoopIndex = (ludoPercentLoopIndex + 1) % LUDO_PERCENT_LOOP.length;
+    return {
+        roundId: generateLudoRoundId(),
+        loopIndex: ludoPercentLoopIndex,
+        basePercents: [...LUDO_BASE_DICE_PERCENTS],
+        dicePercents: [...loopWeights]
+    };
+}
+
+const initialLudoProfile = getNextLudoRoundProfile();
+
 let ludoLiveState = {
+    roundId: initialLudoProfile.roundId,
+    dicePercents: initialLudoProfile.dicePercents,
     matchId: null,
     status: 'pending_lobby',
     players: [],
@@ -2215,7 +2251,20 @@ io.on('connection', (socket) => {
             ? Math.max(0, Math.floor(synced.preStartPromotedCount))
             : (ludoLiveState.preStartPromotedCount || 0);
 
+        const isNewMatchRound = Boolean(
+            synced.matchId &&
+            synced.matchId !== ludoLiveState.matchId &&
+            synced.status !== 'pending_lobby'
+        );
+        const nextRoundProfile = isNewMatchRound ? getNextLudoRoundProfile() : null;
+
         ludoLiveState = {
+            roundId: nextRoundProfile ? nextRoundProfile.roundId : (synced.roundId || ludoLiveState.roundId),
+            dicePercents: nextRoundProfile
+                ? nextRoundProfile.dicePercents
+                : (Array.isArray(synced.dicePercents) && synced.dicePercents.length === 6
+                    ? synced.dicePercents
+                    : ludoLiveState.dicePercents),
             matchId: synced.matchId || ludoLiveState.matchId,
             status: synced.status || ludoLiveState.status,
             players: nextPlayers,
