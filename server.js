@@ -31,6 +31,32 @@ const userWallets = {};
 const allRegisteredUsers = new Set();
 const userWalletLocks = new Map();
 
+const LUDO_SYSTEM_NAMES = ['አጫዋች አንድ', 'አጫዋች ሁለት', 'አጫዋች ሶስት', 'አጫዋች አራት'];
+let ludoLiveState = {
+    matchId: null,
+    status: 'pending_lobby',
+    players: [],
+    turnIndex: 0,
+    lastDice: 5,
+    awaitingMove: false,
+    winner: null,
+    pendingQueue: []
+};
+
+function sanitizeLudoPlayersForSync(playersArr = []) {
+    if (!Array.isArray(playersArr)) return [];
+    return playersArr.map((pl, idx) => {
+        const defaultSys = LUDO_SYSTEM_NAMES[idx % LUDO_SYSTEM_NAMES.length];
+        const isReal = Boolean(pl && pl.isReal);
+        return {
+            ...pl,
+            isReal,
+            name: isReal ? (pl.name || pl.shortName || defaultSys) : defaultSys,
+            shortName: isReal ? (pl.shortName || pl.name || defaultSys) : defaultSys
+        };
+    });
+}
+
 function runWithUserWalletLock(userId, taskFn) {
     const key = String(userId || '').trim();
     if (!key) return Promise.resolve().then(taskFn);
@@ -360,7 +386,6 @@ async function debitWalletBalanceIfSufficient(userId, debitAmount, txType = 'deb
     });
 }
 
-// Lightweight memory-first game wallet handler (updates UserWallet directly without per-spin ledger bloat)
 async function processSharedGameWalletAction({ userId, game, actionType, amount, betAmount, winAmount }) {
     const cleanUserId = String(userId || '').trim();
     const cleanGame = String(game || 'game').toLowerCase().trim();
@@ -471,7 +496,7 @@ let isFinishingRound = false;
 let roundCounter = 1;
 
 function generateDateSeedRoundId() {
-    const now = new Date(Date.now() + 3 * 60 * 60 * 1000); // Africa/Addis_Ababa (UTC+3)
+    const now = new Date(Date.now() + 3 * 60 * 60 * 1000);
     const yy = String(now.getUTCFullYear()).slice(-2);
     const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
     const dd = String(now.getUTCDate()).padStart(2, '0');
@@ -1025,11 +1050,9 @@ function syncBotCardsToPlayersCount(allowGradualStep = false) {
             for (let i = 0; i < stepAdd; i++) {
                 let takenNow = new Set([...realTakenSet, ...globalRoom.botTakenCards]);
                 let picked = pickAvailableCardNumber(takenNow);
-                if (picked !== null) globalRoom.botTakenCards.push(replacementOrPicked(picked));
+                if (picked !== null) globalRoom.botTakenCards.push(picked);
             }
         }
-
-        function replacementOrPicked(p) { return p; }
 
         let tenPercentWindowSize = Math.max(1, Math.round(globalRoom.botTakenCards.length * TEN_PERCENT_FLICKER_RATIO));
         if (globalRoom.botTakenCards.length > 2 && Math.random() < 0.75) {
@@ -2162,6 +2185,34 @@ io.on('connection', (socket) => {
     socket.emit('telebirrConfigUpdated', telebirrConfig);
     socket.emit('botConfigUpdated', botConfig);
     socket.emit('adminSettingsSync', getAdminSettingsSnapshot());
+
+    if (ludoLiveState && Array.isArray(ludoLiveState.players) && ludoLiveState.players.length > 0) {
+        socket.emit('ludoSyncState', ludoLiveState);
+    }
+
+    socket.on('ludoSyncState', (synced) => {
+        if (!synced || typeof synced !== 'object') return;
+        const nextPendingQueue = Array.isArray(synced.pendingQueue)
+            ? synced.pendingQueue.slice(0, 3)
+            : (ludoLiveState.pendingQueue || []);
+
+        const nextPlayers = Array.isArray(synced.players) && synced.players.length > 0
+            ? sanitizeLudoPlayersForSync(synced.players)
+            : (ludoLiveState.players || []);
+
+        ludoLiveState = {
+            matchId: synced.matchId || ludoLiveState.matchId,
+            status: synced.status || ludoLiveState.status,
+            players: nextPlayers,
+            turnIndex: typeof synced.turnIndex === 'number' ? synced.turnIndex : (ludoLiveState.turnIndex || 0),
+            lastDice: synced.lastDice !== undefined ? synced.lastDice : (ludoLiveState.lastDice || 5),
+            awaitingMove: Boolean(synced.awaitingMove),
+            winner: synced.winner || null,
+            pendingQueue: nextPendingQueue
+        };
+
+        socket.broadcast.emit('ludoSyncState', ludoLiveState);
+    });
 
     socket.on('registerRealUser', async (userData) => {
         if (userData && userData.userId) {
