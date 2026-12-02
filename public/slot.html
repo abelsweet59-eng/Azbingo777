@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>2026 HIT SLOT • AZ Bingo Edition</title>
+    <script src="/socket.io/socket.io.js"></script>
     <style>
         /* =====================================================================
            BASE RESET & MOBILE CABINET LAYOUT
@@ -902,6 +903,7 @@
         let turboEnabled = false;
         let soundEnabled = true;
         let webAudioCtx = null;
+        const slotSocket = typeof io === 'function' ? io() : null;
 
         /* Risk Game State */
         let riskActive = false;
@@ -1184,7 +1186,7 @@
 
             const finalWin = Number(desiredWin.toFixed(2));
             state.paidOut24h = Number(((state.paidOut24h || 0) + finalWin).toFixed(2));
-            const remaining60 = Math.max(0, Number(((state.distributable60 || 0) - state.paidOut24h).toFixed(2)));
+            const remaining60 = Math.max(0, Number(((state.distributable60 || 0) - (state.paidOut24h || 0)).toFixed(2)));
             state.nextDayCarry = Number(((state.reservedNextDay10 || 0) + remaining60).toFixed(2));
 
             if (state.playerActivity && state.playerActivity[uid]) {
@@ -1242,6 +1244,10 @@
         /* =====================================================================
            BALANCE, BET & HUB NAVIGATION MANAGEMENT (NO BONUS ON SLOT)
            ===================================================================== */
+        function hasNumericSlotUserId() {
+            return /^\d+$/.test(String(hubContext.userId || '').trim());
+        }
+
         function initHubContextAndBalance() {
             const params = new URLSearchParams(window.location.search);
             hubContext.userId = (params.get('userId') || '').trim();
@@ -1257,6 +1263,33 @@
             }
             loadSlotPoolState();
             persistBalanceToStorage();
+        }
+
+        async function syncSlotBalanceFromServer() {
+            if (!hasNumericSlotUserId()) return;
+            try {
+                const resp = await fetch(`/api/game/wallet?userId=${encodeURIComponent(String(hubContext.userId).trim())}`);
+                const data = await resp.json();
+                if (data && data.ok && typeof data.balance === 'number') {
+                    currentBalance = Number(data.balance.toFixed(2));
+                    updateFooterTelemetry();
+                }
+            } catch (_) {}
+        }
+
+        async function sendSlotWalletAction(actionType, payload = {}) {
+            if (!hasNumericSlotUserId()) return null;
+            const resp = await fetch('/api/game/wallet/action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: String(hubContext.userId).trim(),
+                    game: 'hit_slot',
+                    actionType,
+                    ...payload
+                })
+            });
+            return resp.json();
         }
 
         function persistBalanceToStorage() {
@@ -1333,8 +1366,24 @@
             if (pendingWinAmount <= 0) return;
             const collected = pendingWinAmount;
             pendingWinAmount = 0;
-            currentBalance = Number((currentBalance + collected).toFixed(2));
-            updateFooterTelemetry();
+
+            if (hasNumericSlotUserId()) {
+                sendSlotWalletAction('credit', { amount: collected }).then((r) => {
+                    if (r && r.ok && typeof r.balance === 'number') {
+                        currentBalance = Number(r.balance.toFixed(2));
+                    } else {
+                        currentBalance = Number((currentBalance + collected).toFixed(2));
+                    }
+                    updateFooterTelemetry();
+                }).catch(() => {
+                    currentBalance = Number((currentBalance + collected).toFixed(2));
+                    updateFooterTelemetry();
+                });
+            } else {
+                currentBalance = Number((currentBalance + collected).toFixed(2));
+                updateFooterTelemetry();
+            }
+
             setWinDecisionVisible(false);
 
             const winBox = document.getElementById('winBannerBox');
@@ -1674,7 +1723,7 @@
             };
         }
 
-        function handleSpinClick() {
+        async function handleSpinClick() {
             if (spinningInProgress) return;
             if (pendingWinAmount > 0) {
                 collectPendingWin(true);
@@ -1693,9 +1742,6 @@
             }
 
             spinningInProgress = true;
-            currentBalance = Number((currentBalance - bet).toFixed(2));
-            updateFooterTelemetry();
-
             const winBox = document.getElementById('winBannerBox');
             const statusText = document.getElementById('statusBannerText');
             winBox.classList.add('hidden');
@@ -1707,6 +1753,34 @@
             triggerTone(185, 560, 0.11, 'sawtooth', 0.055);
 
             const outcome = computeControlledSpinOutcome(bet);
+
+            if (hasNumericSlotUserId()) {
+                try {
+                    const debitRes = await sendSlotWalletAction('debit', { amount: bet });
+                    if (debitRes && !debitRes.ok) {
+                        spinningInProgress = false;
+                        autoSpinEnabled = false;
+                        syncControlButtons();
+                        renderReelsFinal();
+                        currentBalance = Number((debitRes.balance !== undefined ? debitRes.balance : currentBalance).toFixed(2));
+                        updateFooterTelemetry();
+                        document.getElementById('spinArrowsIcon').classList.remove('rotate-180');
+                        statusText.textContent = '5 FIXED LINES • NO BONUS ON SLOT';
+                        openDialog('⚠️ የሂሳብ ቀሪ ገንዘብ በቂ አይደለም', `<p>${debitRes.message || 'በቂ ቀሪ ሂሳብ የለዎትም!'}</p>`);
+                        return;
+                    }
+                    if (debitRes && typeof debitRes.balance === 'number') {
+                        currentBalance = Number(debitRes.balance.toFixed(2));
+                        updateFooterTelemetry();
+                    }
+                } catch (_) {
+                    currentBalance = Number((currentBalance - bet).toFixed(2));
+                    updateFooterTelemetry();
+                }
+            } else {
+                currentBalance = Number((currentBalance - bet).toFixed(2));
+                updateFooterTelemetry();
+            }
 
             const delays = turboEnabled ? [220, 440, 660] : [540, 980, 1440];
             let tickIdx = 0;
@@ -1739,8 +1813,22 @@
                     playWinFanfare();
 
                     if (autoSpinEnabled) {
-                        currentBalance = Number((currentBalance + outcome.totalWin).toFixed(2));
-                        updateFooterTelemetry();
+                        if (hasNumericSlotUserId()) {
+                            sendSlotWalletAction('credit', { amount: outcome.totalWin }).then((r) => {
+                                if (r && r.ok && typeof r.balance === 'number') {
+                                    currentBalance = Number(r.balance.toFixed(2));
+                                } else {
+                                    currentBalance = Number((currentBalance + outcome.totalWin).toFixed(2));
+                                }
+                                updateFooterTelemetry();
+                            }).catch(() => {
+                                currentBalance = Number((currentBalance + outcome.totalWin).toFixed(2));
+                                updateFooterTelemetry();
+                            });
+                        } else {
+                            currentBalance = Number((currentBalance + outcome.totalWin).toFixed(2));
+                            updateFooterTelemetry();
+                        }
                     } else {
                         pendingWinAmount = outcome.totalWin;
                         setWinDecisionVisible(true);
@@ -1988,6 +2076,16 @@
             initHubContextAndBalance();
             updateFooterTelemetry();
             renderReelsFinal();
+            syncSlotBalanceFromServer();
+
+            if (slotSocket) {
+                slotSocket.on('updateBalance', (data) => {
+                    if (data && data.balance !== undefined && pendingWinAmount <= 0) {
+                        currentBalance = Number((parseFloat(data.balance) || 0).toFixed(2));
+                        updateFooterTelemetry();
+                    }
+                });
+            }
         });
     </script>
 </body>
