@@ -76,6 +76,39 @@ const userWalletSchema = new mongoose.Schema({
 
 const UserWallet = mongoose.models.UserWallet || mongoose.model('UserWallet', userWalletSchema);
 
+const walletTransactionSchema = new mongoose.Schema({
+    userId: { type: String, required: true, index: true },
+    type: { type: String, required: true, index: true },
+    delta: { type: Number, required: true },
+    balanceBefore: { type: Number, required: true },
+    balanceAfter: { type: Number, required: true },
+    referenceId: { type: String, default: null },
+    note: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now, index: true }
+});
+
+const WalletTransaction = mongoose.models.WalletTransaction || mongoose.model('WalletTransaction', walletTransactionSchema);
+
+const financialRequestSchema = new mongoose.Schema({
+    requestId: { type: String, required: true, unique: true, index: true },
+    userId: { type: String, required: true, index: true },
+    chatId: { type: String, default: null },
+    username: { type: String, default: 'ተጫዋች' },
+    phone: { type: String, default: null },
+    type: { type: String, required: true },
+    amount: { type: Number, required: true },
+    receiptText: { type: String, default: null },
+    hasReceiptImage: { type: Boolean, default: false },
+    socketId: { type: String, default: null },
+    requestTimeStr: { type: String, default: '' },
+    status: { type: String, default: 'pending', index: true },
+    reviewedBy: { type: String, default: null },
+    reviewedAt: { type: Date, default: null },
+    createdAt: { type: Date, default: Date.now }
+});
+
+const FinancialRequest = mongoose.models.FinancialRequest || mongoose.model('FinancialRequest', financialRequestSchema);
+
 const welcomeBonusClaimedSchema = new mongoose.Schema({
     userId: { type: String, required: true, unique: true },
     claimedAt: { type: Date, default: Date.now }
@@ -83,6 +116,103 @@ const welcomeBonusClaimedSchema = new mongoose.Schema({
 
 const WelcomeBonusClaimed = mongoose.models.WelcomeBonusClaimed || mongoose.model('WelcomeBonusClaimed', welcomeBonusClaimedSchema);
 const MONGODB_URI = process.env.MONGODB_URI;
+
+async function recordWalletTransaction({ userId, type, delta, balanceBefore, balanceAfter, referenceId = null, note = '' }) {
+    const cleanId = String(userId || '').trim();
+    if (!cleanId) return;
+
+    const cleanDelta = Number((Number(delta) || 0).toFixed(2));
+    const cleanBefore = Number((Number(balanceBefore) || 0).toFixed(2));
+    const cleanAfter = Number((Number(balanceAfter) || 0).toFixed(2));
+
+    if (MONGODB_URI && mongoose.connection.readyState === 1) {
+        try {
+            await WalletTransaction.create({
+                userId: cleanId,
+                type: String(type || 'adjustment'),
+                delta: cleanDelta,
+                balanceBefore: cleanBefore,
+                balanceAfter: cleanAfter,
+                referenceId: referenceId ? String(referenceId) : null,
+                note: String(note || '')
+            });
+        } catch (e) {}
+    }
+}
+
+async function saveFinancialRequestToDb(reqObj) {
+    if (!reqObj || !reqObj.requestId) return;
+    if (MONGODB_URI && mongoose.connection.readyState === 1) {
+        try {
+            await FinancialRequest.updateOne(
+                { requestId: String(reqObj.requestId) },
+                {
+                    $setOnInsert: {
+                        requestId: String(reqObj.requestId),
+                        userId: String(reqObj.userId),
+                        chatId: reqObj.chatId ? String(reqObj.chatId) : null,
+                        username: reqObj.username || 'ተጫዋች',
+                        phone: reqObj.phone || null,
+                        type: String(reqObj.type || 'deposit'),
+                        amount: Number(reqObj.amount) || 0,
+                        receiptText: reqObj.receiptText || null,
+                        hasReceiptImage: Boolean(reqObj.hasReceiptImage),
+                        socketId: reqObj.socketId || null,
+                        requestTimeStr: reqObj.requestTimeStr || '',
+                        status: reqObj.status || 'pending',
+                        createdAt: new Date(reqObj.timestamp || Date.now())
+                    }
+                },
+                { upsert: true }
+            );
+        } catch (e) {}
+    }
+}
+
+async function updateFinancialRequestStatusInDb(requestId, status, reviewedBy = null) {
+    if (!requestId) return;
+    if (MONGODB_URI && mongoose.connection.readyState === 1) {
+        try {
+            await FinancialRequest.updateOne(
+                { requestId: String(requestId) },
+                {
+                    $set: {
+                        status: String(status),
+                        reviewedBy: reviewedBy ? String(reviewedBy) : null,
+                        reviewedAt: new Date()
+                    }
+                }
+            );
+        } catch (e) {}
+    }
+}
+
+async function loadPendingFinancialRequestsFromDb() {
+    if (!MONGODB_URI || mongoose.connection.readyState !== 1) return;
+    try {
+        const cutoff = new Date(Date.now() - 86400000);
+        const docs = await FinancialRequest.find({
+            status: 'pending',
+            createdAt: { $gte: cutoff }
+        }).lean();
+
+        docs.forEach(doc => {
+            if (doc && doc.requestId && !pendingRequests[doc.requestId]) {
+                pendingRequests[doc.requestId] = {
+                    userId: String(doc.userId),
+                    chatId: doc.chatId ? String(doc.chatId) : String(doc.userId),
+                    type: doc.type,
+                    amount: Number(doc.amount) || 0,
+                    username: doc.username || 'ተጫዋች',
+                    socketId: doc.socketId || null,
+                    timestamp: doc.createdAt ? new Date(doc.createdAt).getTime() : Date.now(),
+                    requestTimeStr: doc.requestTimeStr || '',
+                    status: doc.status || 'pending'
+                };
+            }
+        });
+    } catch (e) {}
+}
 
 async function markWelcomeBonusClaimed(userId) {
     if (!userId) return;
@@ -131,29 +261,56 @@ async function saveWalletToDb(userId, balance) {
     }
 }
 
-async function setWalletBalance(userId, newBalance) {
+async function setWalletBalance(userId, newBalance, txType = 'set_balance', referenceId = null, note = '') {
     if (!userId) return 0;
     const cleanId = String(userId).trim();
+    const prevBal = Number((userWallets[cleanId] || 0).toFixed(2));
     const cleanBal = Number(Math.max(0, Number(newBalance) || 0).toFixed(2));
+    const delta = Number((cleanBal - prevBal).toFixed(2));
+
     userWallets[cleanId] = cleanBal;
     await saveWalletToDb(cleanId, cleanBal);
+    if (delta !== 0) {
+        await recordWalletTransaction({
+            userId: cleanId,
+            type: txType,
+            delta,
+            balanceBefore: prevBal,
+            balanceAfter: cleanBal,
+            referenceId,
+            note
+        });
+    }
     return cleanBal;
 }
 
-async function adjustWalletBalance(userId, deltaAmount) {
+async function adjustWalletBalance(userId, deltaAmount, txType = 'adjustment', referenceId = null, note = '') {
     const cleanId = String(userId || '').trim();
     if (!cleanId) return 0;
     return runWithUserWalletLock(cleanId, async () => {
         const currentBal = Number((userWallets[cleanId] || 0).toFixed(2));
-        const delta = Number(deltaAmount) || 0;
+        const delta = Number((Number(deltaAmount) || 0).toFixed(2));
         const nextBal = Number(Math.max(0, currentBal + delta).toFixed(2));
+        const actualDelta = Number((nextBal - currentBal).toFixed(2));
+
         userWallets[cleanId] = nextBal;
         await saveWalletToDb(cleanId, nextBal);
+        if (actualDelta !== 0) {
+            await recordWalletTransaction({
+                userId: cleanId,
+                type: txType,
+                delta: actualDelta,
+                balanceBefore: currentBal,
+                balanceAfter: nextBal,
+                referenceId,
+                note
+            });
+        }
         return nextBal;
     });
 }
 
-async function debitWalletBalanceIfSufficient(userId, debitAmount) {
+async function debitWalletBalanceIfSufficient(userId, debitAmount, txType = 'debit', referenceId = null, note = '') {
     const cleanId = String(userId || '').trim();
     const amount = normalizePositiveAmount(debitAmount);
     if (!cleanId || amount === null) {
@@ -167,6 +324,15 @@ async function debitWalletBalanceIfSufficient(userId, debitAmount) {
         const nextBal = Number((currentBal - amount).toFixed(2));
         userWallets[cleanId] = nextBal;
         await saveWalletToDb(cleanId, nextBal);
+        await recordWalletTransaction({
+            userId: cleanId,
+            type: txType,
+            delta: -amount,
+            balanceBefore: currentBal,
+            balanceAfter: nextBal,
+            referenceId,
+            note
+        });
         return { ok: true, balance: nextBal };
     });
 }
@@ -201,6 +367,7 @@ if (MONGODB_URI) {
             });
             await loadWalletsFromDb();
             await loadClaimedWelcomeBonusUsersFromDb();
+            await loadPendingFinancialRequestsFromDb();
         })
         .catch(err => console.error("❌ MongoDB connection error:", err.message));
 }
@@ -787,9 +954,11 @@ function syncBotCardsToPlayersCount(allowGradualStep = false) {
             for (let i = 0; i < stepAdd; i++) {
                 let takenNow = new Set([...realTakenSet, ...globalRoom.botTakenCards]);
                 let picked = pickAvailableCardNumber(takenNow);
-                if (picked !== null) globalRoom.botTakenCards.push(picked);
+                if (picked !== null) globalRoom.botTakenCards.push(replacementOrPicked(picked));
             }
         }
+
+        function replacementOrPicked(p) { return p; }
 
         let tenPercentWindowSize = Math.max(1, Math.round(globalRoom.botTakenCards.length * TEN_PERCENT_FLICKER_RATIO));
         if (globalRoom.botTakenCards.length > 2 && Math.random() < 0.75) {
@@ -946,7 +1115,13 @@ async function announceWinnersAndFinish(winnersDataList) {
         for (let w of sanitizedWinners) {
             if (!w.isBot && w.userId) {
                 const cleanWId = String(w.userId).trim();
-                const updatedWBal = await adjustWalletBalance(cleanWId, prizePerWinner);
+                const updatedWBal = await adjustWalletBalance(
+                    cleanWId,
+                    prizePerWinner,
+                    'prize_win',
+                    globalRoom.roundId,
+                    `Bingo win (card #${w.cardNum})`
+                );
                 const targetSocket = findActiveSocketForUser(cleanWId, w.socketId);
                 if (targetSocket) {
                     targetSocket.emit('rewardPrize', { prize: prizePerWinner, balance: updatedWBal });
@@ -1374,7 +1549,13 @@ async function pollTelegramUpdates() {
                         if ((cmd === '/bonus20' || cmd === '/bonus50') && targetUserId) {
                             let bonusAmount = cmd === '/bonus20' ? 20 : 50;
 
-                            let updatedBal = await adjustWalletBalance(targetUserId, bonusAmount);
+                            let updatedBal = await adjustWalletBalance(
+                                targetUserId,
+                                bonusAmount,
+                                'admin_bonus',
+                                null,
+                                `Bot command ${cmd}`
+                            );
 
                             let bonusPayload = {
                                 type: 'bonus',
@@ -1471,16 +1652,30 @@ async function pollTelegramUpdates() {
                     let finalAmountForClient = (reqType === 'withdraw' || reqType === 'withdrawal') ? -Math.abs(rawAmount) : Math.abs(rawAmount);
 
                     if (action === 'app') {
+                        await updateFinancialRequestStatusInDb(requestId, 'approved', actorId || chatId);
                         let resultingBal = Number((userWallets[cleanTargetUserId] || 0).toFixed(2));
 
                         if (reqType === 'deposit' || reqType === 'bonus') {
-                            resultingBal = await adjustWalletBalance(cleanTargetUserId, Math.abs(rawAmount));
+                            const txTypeName = reqType === 'bonus' ? 'admin_bonus' : 'deposit';
+                            resultingBal = await adjustWalletBalance(
+                                cleanTargetUserId,
+                                Math.abs(rawAmount),
+                                txTypeName,
+                                requestId,
+                                `Approved ${reqType}`
+                            );
 
                             let referrerId = userReferrers[cleanTargetUserId];
                             if (referrerId && reqType === 'deposit' && !firstDepositReferralClaimedUsers.has(cleanTargetUserId)) {
                                 firstDepositReferralClaimedUsers.add(cleanTargetUserId);
                                 let bonusForReferrer = 5;
-                                let updatedRefBal = await adjustWalletBalance(referrerId, bonusForReferrer);
+                                let updatedRefBal = await adjustWalletBalance(
+                                    referrerId,
+                                    bonusForReferrer,
+                                    'referral_bonus',
+                                    requestId,
+                                    `First deposit referral from ${cleanTargetUserId}`
+                                );
                                 referralEarnings[referrerId] = Number(((referralEarnings[referrerId] || 0) + bonusForReferrer).toFixed(2));
 
                                 let refPayload = {
@@ -1507,6 +1702,16 @@ async function pollTelegramUpdates() {
                                     }).catch(() => {});
                                 }
                             }
+                        } else if (reqType === 'withdraw' || reqType === 'withdrawal') {
+                            await recordWalletTransaction({
+                                userId: cleanTargetUserId,
+                                type: 'withdraw_approved',
+                                delta: 0,
+                                balanceBefore: resultingBal,
+                                balanceAfter: resultingBal,
+                                referenceId: requestId,
+                                note: `Withdrawal of ${Math.abs(rawAmount)} approved`
+                            });
                         }
 
                         let successPayload = {
@@ -1553,9 +1758,16 @@ async function pollTelegramUpdates() {
                         }
 
                     } else {
+                        await updateFinancialRequestStatusInDb(requestId, 'rejected', actorId || chatId);
                         let finalRejectedBalance = Number((userWallets[cleanTargetUserId] || 0).toFixed(2));
                         if (reqType === 'withdraw' || reqType === 'withdrawal') {
-                            finalRejectedBalance = await adjustWalletBalance(cleanTargetUserId, Math.abs(rawAmount));
+                            finalRejectedBalance = await adjustWalletBalance(
+                                cleanTargetUserId,
+                                Math.abs(rawAmount),
+                                'withdraw_refund',
+                                requestId,
+                                'Rejected withdrawal refunded'
+                            );
                         }
 
                         if (reqData.chatId) {
@@ -1674,7 +1886,13 @@ app.post('/api/financial-request', async (req, bodyRes) => {
 
         let updatedWalletBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
         if (isWithdraw) {
-            const debitResult = await debitWalletBalanceIfSufficient(cleanUserId, parsedAmount);
+            const debitResult = await debitWalletBalanceIfSufficient(
+                cleanUserId,
+                parsedAmount,
+                'withdraw_hold',
+                null,
+                `Withdrawal hold ${parsedAmount}`
+            );
             if (!debitResult.ok) {
                 return bodyRes.json({ success: false, message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" });
             }
@@ -1686,17 +1904,23 @@ app.post('/api/financial-request', async (req, bodyRes) => {
         let requestId = 'req_' + Math.floor(Math.random() * 1000000) + '_' + Date.now();
         let requestTimeStr = new Date().toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' });
 
-        pendingRequests[requestId] = {
+        const reqRecord = {
             userId: cleanUserId,
             chatId: cleanUserId,
             type: normalizedType,
             amount: parsedAmount,
             username: username || 'ተጫዋች',
+            phone: null,
+            receiptText: receiptText || null,
+            hasReceiptImage: Boolean(receiptImage && receiptImage.startsWith('data:image')),
             socketId: null,
             timestamp: Date.now(),
             requestTimeStr: requestTimeStr,
             status: 'pending'
         };
+
+        pendingRequests[requestId] = reqRecord;
+        await saveFinancialRequestToDb({ requestId, ...reqRecord });
 
         const reqTypeTitle = isWithdraw ? '🏧 ቴሌብር ዊዝድሮዋል' : '💳 ቴሌብር ዲፖዚት';
         let caption = `🔔 *AZ BINGO - ${reqTypeTitle}*\n\n👤 ስም: *${username || 'ተጫዋች'}*\n🆔 ዩዘር ID: \`${cleanUserId}\`\n💰 ቀሪ ሂሳብ: *${updatedWalletBal} ብር*\n📥 የጠየቀው: *${parsedAmount} ብር*\n⏱ የላከበት ሰዓት: _${requestTimeStr}_\n🆔 ሪኩዌስት ID: \`${requestId}\``;
@@ -1787,14 +2011,20 @@ app.post('/api/ludo/balance/sync', async (req, res) => {
         await loadWalletsFromDb();
 
         if (req.body.delta !== undefined && Number.isFinite(Number(req.body.delta))) {
-            const updatedBal = await adjustWalletBalance(cleanUserId, Number(req.body.delta));
+            const updatedBal = await adjustWalletBalance(
+                cleanUserId,
+                Number(req.body.delta),
+                'ludo_sync',
+                null,
+                'Ludo delta sync'
+            );
             io.emit('ludoBalanceUpdated', { userId: cleanUserId, balance: updatedBal });
             return res.json({ success: true, userId: cleanUserId, balance: updatedBal });
         }
 
         if (req.body.balance !== undefined && Number.isFinite(Number(req.body.balance)) && Number(req.body.balance) >= 0) {
             const updatedBal = await runWithUserWalletLock(cleanUserId, async () => {
-                return setWalletBalance(cleanUserId, Number(req.body.balance));
+                return setWalletBalance(cleanUserId, Number(req.body.balance), 'ludo_sync', null, 'Ludo set balance');
             });
             io.emit('ludoBalanceUpdated', { userId: cleanUserId, balance: updatedBal });
             return res.json({ success: true, userId: cleanUserId, balance: updatedBal });
@@ -1855,9 +2085,19 @@ io.on('connection', (socket) => {
 
                 if (!claimedWelcomeBonusUsers.has(userId) && (userWallets[userId] || 0) === 0) {
                     await markWelcomeBonusClaimed(userId);
-                    const nextBal = Number(((userWallets[userId] || 0) + 20).toFixed(2));
+                    const prevBal = Number((userWallets[userId] || 0).toFixed(2));
+                    const nextBal = Number((prevBal + 20).toFixed(2));
                     userWallets[userId] = nextBal;
                     await saveWalletToDb(userId, nextBal);
+                    await recordWalletTransaction({
+                        userId,
+                        type: 'welcome_bonus',
+                        delta: 20,
+                        balanceBefore: prevBal,
+                        balanceAfter: nextBal,
+                        referenceId: null,
+                        note: 'First-time welcome bonus'
+                    });
                     socket.emit('welcomeBonusGranted', {
                         amount: 20,
                         balance: nextBal,
@@ -1900,10 +2140,16 @@ io.on('connection', (socket) => {
 
         let nextBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
         if (data.delta !== undefined && Number.isFinite(Number(data.delta))) {
-            nextBal = await adjustWalletBalance(cleanUserId, Number(data.delta));
+            nextBal = await adjustWalletBalance(
+                cleanUserId,
+                Number(data.delta),
+                'ludo_sync',
+                null,
+                'Ludo socket delta sync'
+            );
         } else if (data.balance !== undefined && Number.isFinite(Number(data.balance)) && Number(data.balance) >= 0) {
             nextBal = await runWithUserWalletLock(cleanUserId, async () => {
-                return setWalletBalance(cleanUserId, Number(data.balance));
+                return setWalletBalance(cleanUserId, Number(data.balance), 'ludo_sync', null, 'Ludo socket set balance');
             });
         }
 
@@ -2042,7 +2288,13 @@ io.on('connection', (socket) => {
         let targetUserId = String(data.targetUserId).trim();
         let bonusAmount = normalizePositiveAmount(data.amount) || 20;
 
-        let updatedBal = await adjustWalletBalance(targetUserId, bonusAmount);
+        let updatedBal = await adjustWalletBalance(
+            targetUserId,
+            bonusAmount,
+            'admin_bonus',
+            null,
+            'Admin panel bonus'
+        );
 
         let bonusPayload = {
             type: 'bonus',
@@ -2155,8 +2407,20 @@ io.on('connection', (socket) => {
                     return { ok: false, balance: currentBal };
                 }
                 const nextBal = Number(Math.max(0, currentBal - diffCost).toFixed(2));
+                const actualDelta = Number((nextBal - currentBal).toFixed(2));
                 userWallets[userId] = nextBal;
                 await saveWalletToDb(userId, nextBal);
+                if (actualDelta !== 0) {
+                    await recordWalletTransaction({
+                        userId,
+                        type: actualDelta < 0 ? 'card_purchase' : 'card_refund',
+                        delta: actualDelta,
+                        balanceBefore: currentBal,
+                        balanceAfter: nextBal,
+                        referenceId: globalRoom.roundId,
+                        note: `Cards: [${cleanCards.join(', ')}]`
+                    });
+                }
                 return { ok: true, balance: nextBal };
             });
 
@@ -2251,7 +2515,13 @@ io.on('connection', (socket) => {
 
         let currentWalletBal = Number((userWallets[cleanUserId] || 0).toFixed(2));
         if (isWithdraw) {
-            const debitResult = await debitWalletBalanceIfSufficient(cleanUserId, parsedAmount);
+            const debitResult = await debitWalletBalanceIfSufficient(
+                cleanUserId,
+                parsedAmount,
+                'withdraw_hold',
+                null,
+                `Socket withdrawal hold ${parsedAmount}`
+            );
             if (!debitResult.ok) {
                 socket.emit('financialError', { message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" });
                 return;
@@ -2265,17 +2535,23 @@ io.on('connection', (socket) => {
         let requestId = 'req_' + socket.id.substring(0, 5) + '_' + Math.floor(Math.random() * 1000000) + '_' + Date.now();
         let requestTimeStr = new Date().toLocaleString('en-US', { timeZone: 'Africa/Addis_Ababa' });
 
-        pendingRequests[requestId] = {
+        const reqRecord = {
             userId: cleanUserId,
             chatId: telegramChatId || cleanUserId,
             type: normalizedType,
             amount: parsedAmount,
             username: username || 'ተጫዋች',
+            phone: phone || null,
+            receiptText: receipt || null,
+            hasReceiptImage: false,
             socketId: socket.id,
             timestamp: Date.now(),
             requestTimeStr: requestTimeStr,
             status: 'pending'
         };
+
+        pendingRequests[requestId] = reqRecord;
+        await saveFinancialRequestToDb({ requestId, ...reqRecord });
 
         sendAdminFinancialRequest(requestId, normalizedType, parsedAmount, username, cleanUserId, currentWalletBal, phone, receipt);
         socket.emit('requestSubmitted', {
