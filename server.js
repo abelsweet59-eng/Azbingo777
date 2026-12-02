@@ -169,8 +169,6 @@ async function stepServerLudoSimulation() {
     const activePlayer = ludoLiveState.players[activeIdx];
     if (!activePlayer) return;
 
-    // ኦንላይን ያለ Real ተጫዋች በራሱ autoPilot ካልሆነ በስተቀር በተራው ይጠብቃል፤
-    // ተጫዋቹ ከወጣ (offline) ወይም autoPilot ከሆነ ወይም Bot ከሆነ በየ3 ሰከንዱ አውቶ ሙቭ ያደርጋል
     const isOfflineReal = activePlayer.isReal && isPlayerOfflineFromSocket(activePlayer.userId);
     if (isOfflineReal) {
         activePlayer.autoPilot = true;
@@ -2276,7 +2274,6 @@ app.post('/api/financial-request', async (req, bodyRes) => {
     }
 });
 
-// Shared Wallet API for Ludo & Hit Slot (same userId lock, memory-first + single UserWallet update)
 app.get('/api/game/wallet', async (req, res) => {
     try {
         const cleanUserId = String(req.query.userId || '').trim();
@@ -2311,7 +2308,6 @@ app.post('/api/game/wallet/action', async (req, res) => {
     }
 });
 
-// Backward-compatible Ludo endpoints
 app.get('/api/ludo/balance', async (req, res) => {
     try {
         const cleanUserId = String(req.query.userId || '').trim();
@@ -2380,7 +2376,10 @@ io.on('connection', (socket) => {
     socket.emit('adminSettingsSync', getAdminSettingsSnapshot());
 
     if (ludoLiveState && Array.isArray(ludoLiveState.players) && ludoLiveState.players.length > 0) {
-        socket.emit('ludoSyncState', ludoLiveState);
+        socket.emit('ludoSyncState', {
+            ...ludoLiveState,
+            reconnectedAt: Date.now()
+        });
     }
 
     socket.on('ludoSyncState', (synced) => {
@@ -2448,11 +2447,12 @@ io.on('connection', (socket) => {
 
             socket.data.userId = userId;
 
-            // ተጫዋቹ መልሶ ሲገባ በ Ludo ውስጥ የነበረውን autoPilot ማጥፋት
+            let ludoChangedOnReconnect = false;
             if (ludoLiveState && Array.isArray(ludoLiveState.players)) {
                 ludoLiveState.players.forEach(pl => {
                     if (pl && pl.isReal && String(pl.userId).trim() === userId) {
                         pl.autoPilot = false;
+                        ludoChangedOnReconnect = true;
                     }
                 });
             }
@@ -2526,7 +2526,14 @@ io.on('connection', (socket) => {
             }
             socket.emit('syncGameState', buildSyncStateForSocket(socket));
             if (ludoLiveState && Array.isArray(ludoLiveState.players) && ludoLiveState.players.length > 0) {
-                io.emit('ludoSyncState', ludoLiveState);
+                socket.emit('ludoSyncState', {
+                    ...ludoLiveState,
+                    reconnectedUserId: userId,
+                    reconnectedAt: Date.now()
+                });
+                if (ludoChangedOnReconnect) {
+                    socket.broadcast.emit('ludoSyncState', ludoLiveState);
+                }
             }
         }
     });
@@ -2965,7 +2972,6 @@ io.on('connection', (socket) => {
         connectedRealPlayers = connectedRealPlayers.filter(id => id !== socket.id);
         onlineRealUsers = onlineRealUsers.filter(u => u.socketId !== socket.id);
 
-        // ተጫዋች ከ Ludo ሲቋረጥ/ሲወጣ autoPilot እንዲሆንና ጨዋታው በሰርቨሩ እንዲቀጥል
         if (disconnectedUserId && ludoLiveState && Array.isArray(ludoLiveState.players)) {
             const stillOnline = onlineRealUsers.some(u => String(u.userId).trim() === disconnectedUserId);
             if (!stillOnline) {
