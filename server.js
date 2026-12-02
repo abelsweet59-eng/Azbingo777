@@ -32,6 +32,10 @@ const allRegisteredUsers = new Set();
 const userWalletLocks = new Map();
 
 const LUDO_SYSTEM_NAMES = ['አጫዋች አንድ', 'አጫዋች ሁለት', 'አጫዋች ሶስት', 'አጫዋች አራት'];
+const LUDO_ENTRY_FEE = 50;
+const LUDO_WIN_POT_RATIO = 0.90;
+const LUDO_GOAL_STEP = 56;
+const LUDO_AUTO_TICK_MS = 3000;
 
 const LUDO_BASE_DICE_PERCENTS = [13, 17, 15, 13, 13, 28];
 const LUDO_PERCENT_LOOP = [
@@ -72,6 +76,7 @@ let ludoLiveState = {
     matchId: null,
     status: 'pending_lobby',
     players: [],
+    realPlayersCount: 0,
     turnIndex: 0,
     lastDice: 5,
     awaitingMove: false,
@@ -82,16 +87,33 @@ let ludoLiveState = {
     preStartPromotedCount: 0
 };
 
+let ludoServerEngineInterval = null;
+let ludoServerEngineBusy = false;
+
 function sanitizeLudoPlayersForSync(playersArr = []) {
     if (!Array.isArray(playersArr)) return [];
     const mapped = playersArr.map((pl, idx) => {
         const defaultSys = LUDO_SYSTEM_NAMES[idx % LUDO_SYSTEM_NAMES.length];
         const isReal = Boolean(pl && pl.isReal);
+        const tokens = Array.isArray(pl && pl.tokens) && pl.tokens.length === 4
+            ? pl.tokens.map((t, tIdx) => ({
+                id: t && t.id !== undefined ? t.id : tIdx,
+                progress: Number.isFinite(Number(t && t.progress)) ? Number(t.progress) : -1
+            }))
+            : [0, 1, 2, 3].map(id => ({ id, progress: -1 }));
+
         return {
             ...pl,
+            id: pl && pl.id ? pl.id : (pl && pl.color ? pl.color : `seat_${idx}`),
+            userId: pl && pl.userId ? String(pl.userId) : (isReal ? `real_${idx}` : `sys_${idx}`),
+            color: pl && pl.color ? pl.color : ['red', 'green', 'yellow', 'blue'][idx % 4],
             isReal,
-            name: isReal ? (pl.name || pl.shortName || defaultSys) : 'Hard Bot',
-            shortName: isReal ? (pl.shortName || pl.name || defaultSys) : 'Hard Bot'
+            autoPilot: isReal ? Boolean(pl && pl.autoPilot) : true,
+            name: isReal ? (pl.name || pl.shortName || defaultSys) : defaultSys,
+            shortName: isReal ? (pl.shortName || pl.name || defaultSys) : defaultSys,
+            consecutiveSixes: Number(pl && pl.consecutiveSixes) || 0,
+            lastDice: Number(pl && pl.lastDice) || 5,
+            tokens
         };
     });
     const realOnly = mapped.filter(p => p.isReal);
@@ -100,6 +122,133 @@ function sanitizeLudoPlayersForSync(playersArr = []) {
     }
     return mapped.slice(0, 4);
 }
+
+function rollWeightedDiceValue(weights = ludoLiveState.dicePercents) {
+    const arr = Array.isArray(weights) && weights.length === 6
+        ? weights.map(w => Math.max(1, Number(w) || 1))
+        : [15, 15, 15, 15, 15, 25];
+    const total = arr.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < 6; i++) {
+        r -= arr[i];
+        if (r <= 0) return i + 1;
+    }
+    return 6;
+}
+
+function isLudoTokenMovableServer(token, diceValue) {
+    if (!token || diceValue === null || diceValue === undefined) return false;
+    if (token.progress === -1) return diceValue === 6;
+    return token.progress >= 0 && token.progress + diceValue <= LUDO_GOAL_STEP;
+}
+
+function pickAutoMoveTokenServer(player, diceValue) {
+    const movable = (player.tokens || []).filter(t => isLudoTokenMovableServer(t, diceValue));
+    if (movable.length === 0) return null;
+    const onBoard = movable.filter(t => t.progress >= 0);
+    if (onBoard.length > 0) {
+        onBoard.sort((a, b) => b.progress - a.progress);
+        return onBoard[0];
+    }
+    return movable[0];
+}
+
+function isPlayerOfflineFromSocket(userId) {
+    if (!userId) return true;
+    const cleanId = String(userId).trim();
+    if (!/^\d+$/.test(cleanId)) return true;
+    return !onlineRealUsers.some(u => String(u.userId).trim() === cleanId);
+}
+
+async function stepServerLudoSimulation() {
+    if (ludoServerEngineBusy) return;
+    if (!ludoLiveState || ludoLiveState.status !== 'playing') return;
+    if (!Array.isArray(ludoLiveState.players) || ludoLiveState.players.length === 0) return;
+
+    const activeIdx = ludoLiveState.turnIndex % ludoLiveState.players.length;
+    const activePlayer = ludoLiveState.players[activeIdx];
+    if (!activePlayer) return;
+
+    // ኦንላይን ያለ Real ተጫዋች በራሱ autoPilot ካልሆነ በስተቀር በተራው ይጠብቃል፤
+    // ተጫዋቹ ከወጣ (offline) ወይም autoPilot ከሆነ ወይም Bot ከሆነ በየ3 ሰከንዱ አውቶ ሙቭ ያደርጋል
+    const isOfflineReal = activePlayer.isReal && isPlayerOfflineFromSocket(activePlayer.userId);
+    if (isOfflineReal) {
+        activePlayer.autoPilot = true;
+    }
+
+    const shouldServerAutoStep = !activePlayer.isReal || Boolean(activePlayer.autoPilot) || isOfflineReal;
+    if (!shouldServerAutoStep) return;
+
+    ludoServerEngineBusy = true;
+    try {
+        const rolled = rollWeightedDiceValue(ludoLiveState.dicePercents);
+        ludoLiveState.lastDice = rolled;
+        activePlayer.lastDice = rolled;
+
+        const chosenToken = pickAutoMoveTokenServer(activePlayer, rolled);
+        let reachedCrown = false;
+
+        if (chosenToken) {
+            if (chosenToken.progress === -1 && rolled === 6) {
+                chosenToken.progress = 0;
+            } else {
+                chosenToken.progress = Math.min(LUDO_GOAL_STEP, chosenToken.progress + rolled);
+            }
+            reachedCrown = chosenToken.progress === LUDO_GOAL_STEP;
+        }
+
+        const allFinished = Array.isArray(activePlayer.tokens) &&
+            activePlayer.tokens.every(t => t.progress >= LUDO_GOAL_STEP);
+
+        if (allFinished) {
+            const potWon = Math.floor(ludoLiveState.players.length * LUDO_ENTRY_FEE * LUDO_WIN_POT_RATIO);
+            ludoLiveState.status = 'finished';
+            ludoLiveState.awaitingMove = false;
+            ludoLiveState.winner = {
+                ...activePlayer,
+                prize: potWon
+            };
+
+            if (activePlayer.isReal && /^\d+$/.test(String(activePlayer.userId || '').trim())) {
+                const wId = String(activePlayer.userId).trim();
+                const updatedBal = await adjustWalletBalance(
+                    wId,
+                    potWon,
+                    'prize_win',
+                    ludoLiveState.matchId || ludoLiveState.roundId,
+                    `Ludo win (AUTO: ${activePlayer.autoPilot ? 'yes' : 'no'})`
+                );
+                const wSock = findActiveSocketForUser(wId);
+                if (wSock) {
+                    wSock.emit('updateBalance', { balance: updatedBal });
+                }
+                io.emit('ludoBalanceUpdated', { userId: wId, balance: updatedBal });
+            }
+
+            io.emit('ludoSyncState', ludoLiveState);
+            return;
+        }
+
+        if (rolled !== 6 && !reachedCrown) {
+            ludoLiveState.turnIndex = (activeIdx + 1) % ludoLiveState.players.length;
+        }
+        ludoLiveState.awaitingMove = false;
+        ludoLiveState.realPlayersCount = ludoLiveState.players.filter(p => p && p.isReal).length;
+
+        io.emit('ludoSyncState', ludoLiveState);
+    } finally {
+        ludoServerEngineBusy = false;
+    }
+}
+
+function startServerLudoLoop() {
+    if (ludoServerEngineInterval) clearInterval(ludoServerEngineInterval);
+    ludoServerEngineInterval = setInterval(() => {
+        stepServerLudoSimulation().catch(() => {});
+    }, LUDO_AUTO_TICK_MS);
+}
+
+startServerLudoLoop();
 
 function runWithUserWalletLock(userId, taskFn) {
     const key = String(userId || '').trim();
@@ -2289,7 +2438,7 @@ io.on('connection', (socket) => {
             preStartPromotedCount: nextPreStartPromotedCount
         };
 
-        socket.broadcast.emit('ludoSyncState', ludoLiveState);
+        io.emit('ludoSyncState', ludoLiveState);
     });
 
     socket.on('registerRealUser', async (userData) => {
@@ -2298,6 +2447,15 @@ io.on('connection', (socket) => {
             if (!userId) return;
 
             socket.data.userId = userId;
+
+            // ተጫዋቹ መልሶ ሲገባ በ Ludo ውስጥ የነበረውን autoPilot ማጥፋት
+            if (ludoLiveState && Array.isArray(ludoLiveState.players)) {
+                ludoLiveState.players.forEach(pl => {
+                    if (pl && pl.isReal && String(pl.userId).trim() === userId) {
+                        pl.autoPilot = false;
+                    }
+                });
+            }
 
             await addUserToDbAndSet(userId);
             await loadClaimedWelcomeBonusUsersFromDb();
@@ -2367,6 +2525,9 @@ io.on('connection', (socket) => {
                 updateRoomPlayersAndPot(true);
             }
             socket.emit('syncGameState', buildSyncStateForSocket(socket));
+            if (ludoLiveState && Array.isArray(ludoLiveState.players) && ludoLiveState.players.length > 0) {
+                io.emit('ludoSyncState', ludoLiveState);
+            }
         }
     });
 
@@ -2800,8 +2961,26 @@ io.on('connection', (socket) => {
     });
 
     socket.on('disconnect', () => {
+        const disconnectedUserId = socket.data && socket.data.userId ? String(socket.data.userId).trim() : null;
         connectedRealPlayers = connectedRealPlayers.filter(id => id !== socket.id);
         onlineRealUsers = onlineRealUsers.filter(u => u.socketId !== socket.id);
+
+        // ተጫዋች ከ Ludo ሲቋረጥ/ሲወጣ autoPilot እንዲሆንና ጨዋታው በሰርቨሩ እንዲቀጥል
+        if (disconnectedUserId && ludoLiveState && Array.isArray(ludoLiveState.players)) {
+            const stillOnline = onlineRealUsers.some(u => String(u.userId).trim() === disconnectedUserId);
+            if (!stillOnline) {
+                let changed = false;
+                ludoLiveState.players.forEach(pl => {
+                    if (pl && pl.isReal && String(pl.userId).trim() === disconnectedUserId && !pl.autoPilot) {
+                        pl.autoPilot = true;
+                        changed = true;
+                    }
+                });
+                if (changed) {
+                    io.emit('ludoSyncState', ludoLiveState);
+                }
+            }
+        }
 
         if (!globalRoom.gameActive) {
             delete globalRoom.playerRoundCards[socket.id];
