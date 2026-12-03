@@ -38,6 +38,7 @@ const allRegisteredUsers = new Set();
 const userWalletLocks = new Map();
 
 const LUDO_SYSTEM_NAMES = ['አጫዋች አንድ', 'አጫዋች ሁለት', 'አጫዋች ሶስት', 'አጫዋች አራት'];
+const LUDO_SEAT_COLORS = ['red', 'green', 'yellow', 'blue'];
 const LUDO_ENTRY_FEE = 50;
 const LUDO_WIN_POT_RATIO = 0.90;
 const LUDO_GOAL_STEP = 56;
@@ -77,6 +78,7 @@ function getNextLudoRoundProfile() {
 const initialLudoProfile = getNextLudoRoundProfile();
 
 let ludoLiveState = {
+    version: 1,
     roundId: initialLudoProfile.roundId,
     dicePercents: initialLudoProfile.dicePercents,
     matchId: null,
@@ -90,29 +92,52 @@ let ludoLiveState = {
     pendingQueue: [],
     preStartSeconds: 0,
     preStartOpenSeatAvailable: false,
-    preStartPromotedCount: 0
+    preStartPromotedCount: 0,
+    updatedAt: Date.now()
 };
 
 let ludoServerEngineInterval = null;
 let ludoServerEngineBusy = false;
+let lastBroadcastLudoAt = 0;
+
+function broadcastLudoStateToAllowed(force = false) {
+    const now = Date.now();
+    if (!force && now - lastBroadcastLudoAt < 180) return;
+    lastBroadcastLudoAt = now;
+    ludoLiveState.updatedAt = now;
+
+    onlineRealUsers.forEach(u => {
+        if (isLudoAllowedUser(u.userId)) {
+            const s = io.sockets.sockets.get(u.socketId);
+            if (s) s.emit('ludoSyncState', ludoLiveState);
+        }
+    });
+}
 
 function sanitizeLudoPlayersForSync(playersArr = []) {
     if (!Array.isArray(playersArr)) return [];
+    const usedColors = new Set();
+
     const mapped = playersArr.map((pl, idx) => {
         const defaultSys = LUDO_SYSTEM_NAMES[idx % LUDO_SYSTEM_NAMES.length];
         const isReal = Boolean(pl && pl.isReal);
         const tokens = Array.isArray(pl && pl.tokens) && pl.tokens.length === 4
             ? pl.tokens.map((t, tIdx) => ({
                 id: t && t.id !== undefined ? t.id : tIdx,
-                progress: Number.isFinite(Number(t && t.progress)) ? Number(t.progress) : -1
+                progress: Number.isFinite(Number(t && t.progress)) ? Math.max(-1, Math.min(LUDO_GOAL_STEP, Number(t.progress))) : -1
             }))
             : [0, 1, 2, 3].map(id => ({ id, progress: -1 }));
 
+        let chosenColor = pl && LUDO_SEAT_COLORS.includes(pl.color) && !usedColors.has(pl.color)
+            ? pl.color
+            : (LUDO_SEAT_COLORS.find(c => !usedColors.has(c)) || LUDO_SEAT_COLORS[idx % LUDO_SEAT_COLORS.length]);
+        usedColors.add(chosenColor);
+
         return {
             ...pl,
-            id: pl && pl.id ? pl.id : (pl && pl.color ? pl.color : `seat_${idx}`),
+            id: chosenColor,
             userId: pl && pl.userId ? String(pl.userId) : (isReal ? `real_${idx}` : `sys_${idx}`),
-            color: pl && pl.color ? pl.color : ['red', 'green', 'yellow', 'blue'][idx % 4],
+            color: chosenColor,
             isReal,
             autoPilot: isReal ? Boolean(pl && pl.autoPilot) : true,
             name: isReal ? (pl.name || pl.shortName || defaultSys) : defaultSys,
@@ -122,10 +147,7 @@ function sanitizeLudoPlayersForSync(playersArr = []) {
             tokens
         };
     });
-    const realOnly = mapped.filter(p => p.isReal);
-    if (realOnly.length >= 2) {
-        return realOnly.slice(0, 4);
-    }
+
     return mapped.slice(0, 4);
 }
 
@@ -208,6 +230,7 @@ async function stepServerLudoSimulation() {
             const potWon = Math.floor(ludoLiveState.players.length * LUDO_ENTRY_FEE * LUDO_WIN_POT_RATIO);
             ludoLiveState.status = 'finished';
             ludoLiveState.awaitingMove = false;
+            ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
             ludoLiveState.winner = {
                 ...activePlayer,
                 prize: potWon
@@ -229,7 +252,7 @@ async function stepServerLudoSimulation() {
                 io.emit('ludoBalanceUpdated', { userId: wId, balance: updatedBal });
             }
 
-            io.emit('ludoSyncState', ludoLiveState);
+            broadcastLudoStateToAllowed(true);
             return;
         }
 
@@ -238,8 +261,9 @@ async function stepServerLudoSimulation() {
         }
         ludoLiveState.awaitingMove = false;
         ludoLiveState.realPlayersCount = ludoLiveState.players.filter(p => p && p.isReal).length;
+        ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
 
-        io.emit('ludoSyncState', ludoLiveState);
+        broadcastLudoStateToAllowed(true);
     } finally {
         ludoServerEngineBusy = false;
     }
@@ -2386,7 +2410,8 @@ io.on('connection', (socket) => {
     socket.emit('adminSettingsSync', getAdminSettingsSnapshot());
 
     socket.on('ludoSyncState', (synced) => {
-        const senderUserId = socket.data && socket.data.userId ? socket.data.userId : (synced && synced.userId);
+        if (!synced || typeof synced !== 'object') return;
+        const senderUserId = (socket.data && socket.data.userId) || synced.userId;
         if (!isLudoAllowedUser(senderUserId)) {
             socket.emit('ludoComingSoon', { status: 'coming_soon', message: "Coming soon" });
             socket.emit('ludoSyncState', {
@@ -2397,8 +2422,16 @@ io.on('connection', (socket) => {
             });
             return;
         }
+        socket.data.userId = String(senderUserId).trim();
 
-        if (!synced || typeof synced !== 'object') return;
+        const incomingVersion = Number(synced.version) || 0;
+        const currentVersion = Number(ludoLiveState.version) || 0;
+        const isSameMatch = synced.matchId && synced.matchId === ludoLiveState.matchId;
+
+        if (isSameMatch && incomingVersion > 0 && incomingVersion < currentVersion) {
+            return;
+        }
+
         const nextPendingQueue = Array.isArray(synced.pendingQueue)
             ? synced.pendingQueue.slice(0, 3)
             : (ludoLiveState.pendingQueue || []);
@@ -2432,6 +2465,7 @@ io.on('connection', (socket) => {
         const nextRoundProfile = isNewMatchRound ? getNextLudoRoundProfile() : null;
 
         ludoLiveState = {
+            version: Math.max(currentVersion + 1, incomingVersion || 1),
             roundId: nextRoundProfile ? nextRoundProfile.roundId : (synced.roundId || ludoLiveState.roundId),
             dicePercents: nextRoundProfile
                 ? nextRoundProfile.dicePercents
@@ -2449,15 +2483,11 @@ io.on('connection', (socket) => {
             pendingQueue: nextPendingQueue,
             preStartSeconds: nextPreStartSeconds,
             preStartOpenSeatAvailable: nextPreStartOpenSeatAvailable,
-            preStartPromotedCount: nextPreStartPromotedCount
+            preStartPromotedCount: nextPreStartPromotedCount,
+            updatedAt: Date.now()
         };
 
-        onlineRealUsers.forEach(u => {
-            if (isLudoAllowedUser(u.userId)) {
-                const s = io.sockets.sockets.get(u.socketId);
-                if (s) s.emit('ludoSyncState', ludoLiveState);
-            }
-        });
+        broadcastLudoStateToAllowed(false);
     });
 
     socket.on('registerRealUser', async (userData) => {
@@ -2475,6 +2505,9 @@ io.on('connection', (socket) => {
                         ludoChangedOnReconnect = true;
                     }
                 });
+                if (ludoChangedOnReconnect) {
+                    ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
+                }
             }
 
             await addUserToDbAndSet(userId);
@@ -2561,7 +2594,7 @@ io.on('connection', (socket) => {
                     reconnectedAt: Date.now()
                 });
                 if (ludoChangedOnReconnect) {
-                    socket.broadcast.emit('ludoSyncState', ludoLiveState);
+                    broadcastLudoStateToAllowed(true);
                 }
             }
         }
@@ -3016,12 +3049,8 @@ io.on('connection', (socket) => {
                     }
                 });
                 if (changed) {
-                    onlineRealUsers.forEach(u => {
-                        if (isLudoAllowedUser(u.userId)) {
-                            const s = io.sockets.sockets.get(u.socketId);
-                            if (s) s.emit('ludoSyncState', ludoLiveState);
-                        }
-                    });
+                    ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
+                    broadcastLudoStateToAllowed(true);
                 }
             }
         }
