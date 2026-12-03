@@ -24,6 +24,12 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "8816726564:AAG3ETwx98oBfjDV8I-BipzEXGZCnJPFezg";
 const ADMIN_CHAT_IDS = ["371093083", "7906963841"];
+const LUDO_ALLOWED_USER_IDS = new Set(["371093083", "7906963841"]);
+
+function isLudoAllowedUser(candidateId) {
+    if (!candidateId) return false;
+    return LUDO_ALLOWED_USER_IDS.has(String(candidateId).trim());
+}
 
 const claimedWelcomeBonusUsers = new Set();
 const firstDepositReferralClaimedUsers = new Set();
@@ -2291,7 +2297,11 @@ app.get('/api/game/wallet', async (req, res) => {
 
 app.post('/api/game/wallet/action', async (req, res) => {
     try {
-        const result = await processSharedGameWalletAction(req.body || {});
+        const body = req.body || {};
+        if (String(body.game || '').toLowerCase().trim() === 'ludo' && !isLudoAllowedUser(body.userId)) {
+            return res.json({ ok: false, status: 'coming_soon', message: "Coming soon" });
+        }
+        const result = await processSharedGameWalletAction(body);
         if (!result.ok) {
             return res.json(result);
         }
@@ -2311,8 +2321,8 @@ app.post('/api/game/wallet/action', async (req, res) => {
 app.get('/api/ludo/balance', async (req, res) => {
     try {
         const cleanUserId = String(req.query.userId || '').trim();
-        if (!cleanUserId) {
-            return res.status(400).json({ success: false, message: "Missing userId" });
+        if (!isLudoAllowedUser(cleanUserId)) {
+            return res.json({ success: false, status: 'coming_soon', message: "Coming soon" });
         }
         const bal = await runWithUserWalletLock(cleanUserId, async () => {
             return ensureUserWalletInMemory(cleanUserId);
@@ -2326,8 +2336,8 @@ app.get('/api/ludo/balance', async (req, res) => {
 app.post('/api/ludo/balance/sync', async (req, res) => {
     try {
         const cleanUserId = String(req.body.userId || '').trim();
-        if (!cleanUserId) {
-            return res.status(400).json({ success: false, message: "Missing userId" });
+        if (!isLudoAllowedUser(cleanUserId)) {
+            return res.json({ success: false, status: 'coming_soon', message: "Coming soon" });
         }
 
         if (req.body.delta !== undefined && Number.isFinite(Number(req.body.delta))) {
@@ -2375,14 +2385,19 @@ io.on('connection', (socket) => {
     socket.emit('botConfigUpdated', botConfig);
     socket.emit('adminSettingsSync', getAdminSettingsSnapshot());
 
-    if (ludoLiveState && Array.isArray(ludoLiveState.players) && ludoLiveState.players.length > 0) {
-        socket.emit('ludoSyncState', {
-            ...ludoLiveState,
-            reconnectedAt: Date.now()
-        });
-    }
-
     socket.on('ludoSyncState', (synced) => {
+        const senderUserId = socket.data && socket.data.userId ? socket.data.userId : (synced && synced.userId);
+        if (!isLudoAllowedUser(senderUserId)) {
+            socket.emit('ludoComingSoon', { status: 'coming_soon', message: "Coming soon" });
+            socket.emit('ludoSyncState', {
+                status: 'coming_soon',
+                message: "Coming soon",
+                players: [],
+                pendingQueue: []
+            });
+            return;
+        }
+
         if (!synced || typeof synced !== 'object') return;
         const nextPendingQueue = Array.isArray(synced.pendingQueue)
             ? synced.pendingQueue.slice(0, 3)
@@ -2437,7 +2452,12 @@ io.on('connection', (socket) => {
             preStartPromotedCount: nextPreStartPromotedCount
         };
 
-        io.emit('ludoSyncState', ludoLiveState);
+        onlineRealUsers.forEach(u => {
+            if (isLudoAllowedUser(u.userId)) {
+                const s = io.sockets.sockets.get(u.socketId);
+                if (s) s.emit('ludoSyncState', ludoLiveState);
+            }
+        });
     });
 
     socket.on('registerRealUser', async (userData) => {
@@ -2448,7 +2468,7 @@ io.on('connection', (socket) => {
             socket.data.userId = userId;
 
             let ludoChangedOnReconnect = false;
-            if (ludoLiveState && Array.isArray(ludoLiveState.players)) {
+            if (isLudoAllowedUser(userId) && ludoLiveState && Array.isArray(ludoLiveState.players)) {
                 ludoLiveState.players.forEach(pl => {
                     if (pl && pl.isReal && String(pl.userId).trim() === userId) {
                         pl.autoPilot = false;
@@ -2525,7 +2545,16 @@ io.on('connection', (socket) => {
                 updateRoomPlayersAndPot(true);
             }
             socket.emit('syncGameState', buildSyncStateForSocket(socket));
-            if (ludoLiveState && Array.isArray(ludoLiveState.players) && ludoLiveState.players.length > 0) {
+
+            if (!isLudoAllowedUser(userId)) {
+                socket.emit('ludoComingSoon', { status: 'coming_soon', message: "Coming soon" });
+                socket.emit('ludoSyncState', {
+                    status: 'coming_soon',
+                    message: "Coming soon",
+                    players: [],
+                    pendingQueue: []
+                });
+            } else if (ludoLiveState && Array.isArray(ludoLiveState.players) && ludoLiveState.players.length > 0) {
                 socket.emit('ludoSyncState', {
                     ...ludoLiveState,
                     reconnectedUserId: userId,
@@ -2539,8 +2568,12 @@ io.on('connection', (socket) => {
     });
 
     socket.on('ludoSyncBalance', async (data) => {
-        if (!data || !data.userId) return;
-        const cleanUserId = String(data.userId).trim();
+        const rawCandidate = (data && data.userId) || (socket.data && socket.data.userId);
+        if (!isLudoAllowedUser(rawCandidate)) {
+            socket.emit('ludoComingSoon', { status: 'coming_soon', message: "Coming soon" });
+            return;
+        }
+        const cleanUserId = String(rawCandidate).trim();
 
         let nextBal = await runWithUserWalletLock(cleanUserId, async () => {
             return ensureUserWalletInMemory(cleanUserId);
@@ -2983,7 +3016,12 @@ io.on('connection', (socket) => {
                     }
                 });
                 if (changed) {
-                    io.emit('ludoSyncState', ludoLiveState);
+                    onlineRealUsers.forEach(u => {
+                        if (isLudoAllowedUser(u.userId)) {
+                            const s = io.sockets.sockets.get(u.socketId);
+                            if (s) s.emit('ludoSyncState', ludoLiveState);
+                        }
+                    });
                 }
             }
         }
