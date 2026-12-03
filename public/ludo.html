@@ -717,6 +717,10 @@
             if (typeof ludoSpinFaceTimer !== 'undefined' && ludoSpinFaceTimer) { clearInterval(ludoSpinFaceTimer); ludoSpinFaceTimer = null; }
             if (typeof ludoTurnInterval !== 'undefined' && ludoTurnInterval) { clearInterval(ludoTurnInterval); ludoTurnInterval = null; }
             if (ludoPreStartTimer) { clearInterval(ludoPreStartTimer); ludoPreStartTimer = null; }
+            ludoIsAnimating = false;
+            ludoActiveHoppingToken = null;
+            ludoRollingPlayerId = null;
+            ludoStepPulseCellKey = null;
         }
 
         function stopPreStartWindow() {
@@ -788,7 +792,6 @@
         const LUDO_SEAT_ORDER = ['red', 'green', 'yellow', 'blue'];
         const LUDO_MAX_PENDING_SLOTS = 3;
 
-        // መጀመሪያ ለ20 ሰከንድ ይጠብቃል፤ ከዚያ በኋላ በየ3 ሰከንዱ ዳይሱን እያሽከረከረ አውቶ ሙቭ ያደርጋል
         const LUDO_INITIAL_WAIT_SECONDS = 20;
         const LUDO_AUTO_CYCLE_SECONDS = 3;
 
@@ -923,7 +926,6 @@
                 ludoRollingPlayerId = null;
                 saveMatchResumeSnapshot();
                 renderLudoAll();
-                emitLudoLiveSync();
                 if (typeof onComplete === 'function') onComplete(finalRolled);
             }, durationMs);
         }
@@ -1048,7 +1050,6 @@
             });
         }
 
-        // ተጫዋች ሲወጣ ወይም ኔትወርክ ሲቋረጥ ወዲያውኑ AUTO እንዲሆን እና ጨዋታው ሳይቆም እንዲቀጥል
         function engageAutoPilotForSelf(reasonLabel = 'ተጫዋቹ ወጥቷል') {
             if (!ludoMatchState || (ludoMatchState.status !== 'playing' && ludoMatchState.status !== 'prestart_wait')) return false;
             const me = ludoMatchState.players.find(p => p.isReal && String(p.userId) === String(telegramUserId));
@@ -1322,10 +1323,6 @@
 
         function beginLudoBoardMatch(rosterList = [], preferredColor = ludoSelectedColor) {
             clearAllLudoTimers();
-            ludoIsAnimating = false;
-            ludoActiveHoppingToken = null;
-            ludoRollingPlayerId = null;
-            ludoStepPulseCellKey = null;
 
             const players = buildLudoPlayersFromRoster(rosterList, preferredColor);
             const firstTurnIdx = Math.max(0, players.findIndex(p => String(p.userId) === String(telegramUserId)));
@@ -1725,7 +1722,6 @@
             animateLudoTokenStepByStep(activeP, tokenId, ludoMatchState.lastDice);
         }
 
-        // ተጫዋች ሲወጣ / ሲቋረጥ ቀላል (Easy / Auto-Play) ምርጫ በማድረግ ጨዋታውን ሳያስቆም ይቀጥላል
         function chooseEasyAutoPilotToken(validTokens, diceVal) {
             void diceVal;
             const onBoard = validTokens.filter(t => t.progress >= 0);
@@ -1815,8 +1811,6 @@
             });
         }
 
-        // ቀጥታ ሞተር: ተመልካች/Pending/ሌላ ስክሪንም ቢሆን ጨዋታው "ቀጥ" እንዳይል በቀጥታ ያንቀሳቅሳል፤
-        // ተጫዋች ሲወጣ / ሲቋረጥ: መጀመሪያ 20s ጠብቆ ከዚያ በየ3s ዳይሱን እያሽከረከረ አውቶ ሙቭ ያደርጋል።
         function scheduleLudoTurnOrAi() {
             if (ludoAiTimer) { clearTimeout(ludoAiTimer); ludoAiTimer = null; }
             stopTurnTimer();
@@ -1825,9 +1819,24 @@
             const activeP = ludoMatchState.players[ludoMatchState.turnIndex];
             if (!activeP) return;
 
-            const isMySeatAndOnline = String(activeP.userId) === String(telegramUserId) && !activeP.autoPilot && !document.hidden;
+            const isMySeatAndOnline = String(activeP.userId) === String(telegramUserId) && !activeP.autoPilot && !document.hidden && socket.connected;
 
-            // አጫዋች (System Bot) ወይም የወጣ/AUTO ተጫዋች ወይም ተመልካች ሆኖ ሲታይ ሞተሩ ሳይቆም ያስኬዳል
+            // ሌላ Real ተጫዋች በ AUTO ላይ ከሆነ ወይም ኦንላይን ባይሆን ሰርቨሩ stepServerLudoSimulation ስለሚያንቀሳቅሰው ክላየንቱ ግጭት እንዳይፈጥር timer ብቻ ያሳያል
+            if (activeP.isReal && (activeP.autoPilot || !isMySeatAndOnline) && String(activeP.userId) !== String(telegramUserId)) {
+                ludoTurnSecondsRemaining = LUDO_AUTO_CYCLE_SECONDS;
+                ludoInAutoThreeSecMode = true;
+                renderLudoHudPods();
+                ludoTurnInterval = setInterval(() => {
+                    if (ludoMatchState.status !== 'playing') {
+                        stopTurnTimer();
+                        return;
+                    }
+                    ludoTurnSecondsRemaining = ludoTurnSecondsRemaining > 1 ? ludoTurnSecondsRemaining - 1 : LUDO_AUTO_CYCLE_SECONDS;
+                    renderLudoHudPods();
+                }, 1000);
+                return;
+            }
+
             if (!activeP.isReal) {
                 ludoAiTimer = setTimeout(() => {
                     if (ludoMatchState.status !== 'playing' || ludoIsAnimating) return;
@@ -1853,7 +1862,6 @@
                 return;
             }
 
-            // Real ተጫዋች በ AUTO ላይ ከሆነ ወይም ሌላ ተመልካች/Pending እያየው ከሆነ በየ3 ሰከንዱ አውቶ ይሽከረከራል
             const shouldRunThreeSecAuto = Boolean(activeP.autoPilot || !isMySeatAndOnline);
             ludoTurnSecondsRemaining = shouldRunThreeSecAuto ? LUDO_AUTO_CYCLE_SECONDS : LUDO_INITIAL_WAIT_SECONDS;
             ludoInAutoThreeSecMode = shouldRunThreeSecAuto;
@@ -1874,7 +1882,6 @@
 
                 if (ludoTurnSecondsRemaining <= 0) {
                     if (!ludoInAutoThreeSecMode && !cur.autoPilot && isMySeatAndOnline) {
-                        // የመጀመሪያው 20 ሰከንድ አልቋል -> አሁን ወደ 3 ሰከንድ Auto spin & move ይገባል
                         cur.autoPilot = true;
                         ludoInAutoThreeSecMode = true;
                         ludoTurnSecondsRemaining = LUDO_AUTO_CYCLE_SECONDS;
@@ -1883,7 +1890,6 @@
                         return;
                     }
 
-                    // በየ3 ሰከንዱ ዳይሱን እያሽከረከረ አውቶ ሙቭ ያደርጋል
                     stopTurnTimer();
                     runAutoSkipOrAutoMoveForPlayer(cur);
                     return;
@@ -2322,6 +2328,12 @@
 
         function applySyncedStatePayload(synced) {
             if (!synced || typeof synced !== 'object') return;
+            if (synced.status === 'coming_soon' || synced.message === 'Coming soon') {
+                clearAllLudoTimers();
+                openLudoModal('⏳', 'Coming soon', 'Coming soon');
+                return;
+            }
+
             if (Array.isArray(synced.pendingQueue)) {
                 ludoPendingQueue = synced.pendingQueue;
             }
@@ -2332,6 +2344,8 @@
                 );
             }
             if (Array.isArray(synced.players) && synced.players.length > 0) {
+                clearAllLudoTimers();
+
                 ludoMatchState.matchId = synced.matchId || ludoMatchState.matchId;
                 ludoMatchState.status = synced.status || ludoMatchState.status;
 
@@ -2366,6 +2380,11 @@
                 ludoMatchState.lastDice = synced.lastDice !== undefined ? synced.lastDice : ludoMatchState.lastDice;
                 ludoMatchState.awaitingMove = Boolean(synced.awaitingMove);
                 ludoMatchState.winner = synced.winner || null;
+
+                if (ludoMatchState.status === 'playing' || ludoMatchState.status === 'prestart_wait') {
+                    document.getElementById('view-ludo-lobby').classList.add('hidden');
+                    document.getElementById('view-ludo-live').classList.remove('hidden');
+                }
                 saveMatchResumeSnapshot();
             }
 
@@ -2385,7 +2404,7 @@
                 if (!raw) return false;
                 const snap = JSON.parse(raw);
                 if (!snap || !snap.matchState || !Array.isArray(snap.matchState.players) || snap.matchState.players.length === 0) return false;
-                if (Date.now() - (snap.savedAt || 0) > 3600000) {
+                if (Date.now() - (snap.savedAt || 0) > 86400000) {
                     clearMatchResumeSnapshot();
                     return false;
                 }
@@ -2479,6 +2498,11 @@
                 }
 
                 reclaimSelfFromAutoPilotAndResume();
+            });
+
+            socket.on('ludoComingSoon', () => {
+                clearAllLudoTimers();
+                openLudoModal('⏳', 'Coming soon', 'Coming soon');
             });
 
             socket.on('ludoSyncState', (synced) => {
