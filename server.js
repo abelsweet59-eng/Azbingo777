@@ -42,7 +42,8 @@ const LUDO_SEAT_COLORS = ['red', 'green', 'yellow', 'blue'];
 const LUDO_ENTRY_FEE = 50;
 const LUDO_WIN_POT_RATIO = 0.90;
 const LUDO_GOAL_STEP = 56;
-const LUDO_AUTO_TICK_MS = 3000;
+const LUDO_AUTO_TICK_MS = 2500;
+const LUDO_RESTART_DELAY_MS = 4500;
 
 const LUDO_BASE_DICE_PERCENTS = [13, 17, 15, 13, 13, 28];
 const LUDO_PERCENT_LOOP = [
@@ -75,15 +76,68 @@ function getNextLudoRoundProfile() {
     };
 }
 
+function makeFreshLudoTokens() {
+    return [0, 1, 2, 3].map(id => ({ id, progress: -1 }));
+}
+
+function buildServerDefaultLudoPlayers(existingRealPlayers = []) {
+    const cleanReal = (Array.isArray(existingRealPlayers) ? existingRealPlayers : [])
+        .filter(p => p && p.isReal)
+        .slice(0, 2);
+
+    const usedColors = new Set();
+    const result = [];
+
+    cleanReal.forEach((rp, idx) => {
+        const col = LUDO_SEAT_COLORS.includes(rp.color) && !usedColors.has(rp.color)
+            ? rp.color
+            : (LUDO_SEAT_COLORS.find(c => !usedColors.has(c)) || LUDO_SEAT_COLORS[idx % 4]);
+        usedColors.add(col);
+        result.push({
+            id: col,
+            userId: String(rp.userId),
+            name: rp.name || rp.shortName || 'ተጫዋች',
+            shortName: rp.shortName || rp.name || 'ተጫዋች',
+            color: col,
+            isReal: true,
+            autoPilot: Boolean(rp.autoPilot),
+            consecutiveSixes: 0,
+            lastDice: 5,
+            tokens: makeFreshLudoTokens()
+        });
+    });
+
+    const botCount = cleanReal.length >= 2 ? 1 : 1;
+    for (let b = 0; b < botCount && result.length < 4; b++) {
+        const bCol = LUDO_SEAT_COLORS.find(c => !usedColors.has(c)) || LUDO_SEAT_COLORS[result.length % 4];
+        usedColors.add(bCol);
+        const bName = LUDO_SYSTEM_NAMES[b % LUDO_SYSTEM_NAMES.length];
+        result.push({
+            id: bCol,
+            userId: `system_player_${b + 1}`,
+            name: bName,
+            shortName: bName,
+            color: bCol,
+            isReal: false,
+            autoPilot: true,
+            consecutiveSixes: 0,
+            lastDice: 5,
+            tokens: makeFreshLudoTokens()
+        });
+    }
+
+    return result;
+}
+
 const initialLudoProfile = getNextLudoRoundProfile();
 
 let ludoLiveState = {
     version: 1,
     roundId: initialLudoProfile.roundId,
     dicePercents: initialLudoProfile.dicePercents,
-    matchId: null,
-    status: 'pending_lobby',
-    players: [],
+    matchId: 'M-INIT-' + Date.now(),
+    status: 'playing',
+    players: buildServerDefaultLudoPlayers([]),
     realPlayersCount: 0,
     turnIndex: 0,
     lastDice: 5,
@@ -98,18 +152,19 @@ let ludoLiveState = {
 
 let ludoServerEngineInterval = null;
 let ludoServerEngineBusy = false;
+let ludoNextRoundTimer = null;
 let lastBroadcastLudoAt = 0;
 
 function broadcastLudoStateToAllowed(force = false) {
     const now = Date.now();
-    if (!force && now - lastBroadcastLudoAt < 180) return;
+    if (!force && now - lastBroadcastLudoAt < 140) return;
     lastBroadcastLudoAt = now;
     ludoLiveState.updatedAt = now;
 
-    onlineRealUsers.forEach(u => {
-        if (isLudoAllowedUser(u.userId)) {
-            const s = io.sockets.sockets.get(u.socketId);
-            if (s) s.emit('ludoSyncState', ludoLiveState);
+    io.sockets.sockets.forEach((s) => {
+        const boundId = s.data && s.data.userId;
+        if (!boundId || isLudoAllowedUser(boundId)) {
+            s.emit('ludoSyncState', ludoLiveState);
         }
     });
 }
@@ -126,7 +181,7 @@ function sanitizeLudoPlayersForSync(playersArr = []) {
                 id: t && t.id !== undefined ? t.id : tIdx,
                 progress: Number.isFinite(Number(t && t.progress)) ? Math.max(-1, Math.min(LUDO_GOAL_STEP, Number(t.progress))) : -1
             }))
-            : [0, 1, 2, 3].map(id => ({ id, progress: -1 }));
+            : makeFreshLudoTokens();
 
         let chosenColor = pl && LUDO_SEAT_COLORS.includes(pl.color) && !usedColors.has(pl.color)
             ? pl.color
@@ -188,9 +243,59 @@ function isPlayerOfflineFromSocket(userId) {
     return !onlineRealUsers.some(u => String(u.userId).trim() === cleanId);
 }
 
+function scheduleNextServerLudoMatch() {
+    if (ludoNextRoundTimer) {
+        clearTimeout(ludoNextRoundTimer);
+        ludoNextRoundTimer = null;
+    }
+    ludoNextRoundTimer = setTimeout(() => {
+        ludoNextRoundTimer = null;
+        const nextProfile = getNextLudoRoundProfile();
+        const queuedReal = Array.isArray(ludoLiveState.pendingQueue) ? ludoLiveState.pendingQueue : [];
+        const activeReal = (ludoLiveState.players || []).filter(p => p && p.isReal && !isPlayerOfflineFromSocket(p.userId));
+        const combinedReal = [...activeReal, ...queuedReal.map(q => ({
+            userId: String(q.userId),
+            name: q.name || q.shortName || 'ተጫዋች',
+            shortName: q.shortName || q.name || 'ተጫዋች',
+            color: q.color,
+            isReal: true,
+            autoPilot: false
+        }))];
+
+        ludoLiveState = {
+            version: (Number(ludoLiveState.version) || 1) + 1,
+            roundId: nextProfile.roundId,
+            dicePercents: nextProfile.dicePercents,
+            matchId: 'M-' + Date.now(),
+            status: 'playing',
+            players: buildServerDefaultLudoPlayers(combinedReal),
+            realPlayersCount: combinedReal.length,
+            turnIndex: 0,
+            lastDice: 5,
+            awaitingMove: false,
+            winner: null,
+            pendingQueue: [],
+            preStartSeconds: 0,
+            preStartOpenSeatAvailable: false,
+            preStartPromotedCount: 0,
+            updatedAt: Date.now()
+        };
+        broadcastLudoStateToAllowed(true);
+    }, LUDO_RESTART_DELAY_MS);
+}
+
 async function stepServerLudoSimulation() {
     if (ludoServerEngineBusy) return;
-    if (!ludoLiveState || ludoLiveState.status !== 'playing') return;
+    if (!ludoLiveState) return;
+
+    if (ludoLiveState.status === 'finished') {
+        if (!ludoNextRoundTimer) {
+            scheduleNextServerLudoMatch();
+        }
+        return;
+    }
+
+    if (ludoLiveState.status !== 'playing') return;
     if (!Array.isArray(ludoLiveState.players) || ludoLiveState.players.length === 0) return;
 
     const activeIdx = ludoLiveState.turnIndex % ludoLiveState.players.length;
@@ -253,6 +358,7 @@ async function stepServerLudoSimulation() {
             }
 
             broadcastLudoStateToAllowed(true);
+            scheduleNextServerLudoMatch();
             return;
         }
 
@@ -2487,7 +2593,7 @@ io.on('connection', (socket) => {
             updatedAt: Date.now()
         };
 
-        broadcastLudoStateToAllowed(false);
+        broadcastLudoStateToAllowed(true);
     });
 
     socket.on('registerRealUser', async (userData) => {
