@@ -37,7 +37,7 @@ const userWallets = {};
 const allRegisteredUsers = new Set();
 const userWalletLocks = new Map();
 
-const LUDO_SYSTEM_NAMES = ['አጫዋች አንድ', 'አጫዋች ሁለት', 'አጫዋች ሶስት', 'አጫዋች አራት'];
+const LUDO_SYSTEM_NAMES = ['አጫዋች', 'አጫዋች ሁለት', 'አጫዋች ሶስት', 'አጫዋች አራት'];
 const LUDO_SEAT_COLORS = ['red', 'green', 'yellow', 'blue'];
 const LUDO_ENTRY_FEE = 50;
 const LUDO_WIN_POT_RATIO = 0.90;
@@ -82,10 +82,32 @@ function makeFreshLudoTokens() {
     return [0, 1, 2, 3].map(id => ({ id, progress: -1 }));
 }
 
-function buildServerDefaultLudoPlayers(existingRealPlayers = []) {
+function createServerHardBotForSolo(realColor, botIdx = 0) {
+    const bCol = LUDO_SEAT_COLORS.find(c => c !== realColor) || 'green';
+    const bName = 'አጫዋች';
+    return {
+        id: `hard_bot_${bCol}_${botIdx}`,
+        userId: `hard_bot_${bCol}`,
+        name: `${bName} [HARD]`,
+        shortName: bName,
+        color: bCol,
+        isReal: false,
+        isHardBot: true,
+        autoPilot: true,
+        consecutiveSixes: 0,
+        lastDice: 6,
+        tokens: makeFreshLudoTokens()
+    };
+}
+
+function buildServerLudoRoster(existingRealPlayers = [], pendingQueue = [], existingHardBot = null) {
     const cleanReal = (Array.isArray(existingRealPlayers) ? existingRealPlayers : [])
         .filter(p => p && p.isReal)
-        .slice(0, 2);
+        .slice(0, 4);
+
+    if (cleanReal.length === 0) {
+        return [];
+    }
 
     const usedColors = new Set();
     const result = [];
@@ -95,37 +117,47 @@ function buildServerDefaultLudoPlayers(existingRealPlayers = []) {
             ? rp.color
             : (LUDO_SEAT_COLORS.find(c => !usedColors.has(c)) || LUDO_SEAT_COLORS[idx % 4]);
         usedColors.add(col);
+        const tokens = Array.isArray(rp.tokens) && rp.tokens.length === 4
+            ? rp.tokens.map((t, tIdx) => ({
+                id: t && t.id !== undefined ? t.id : tIdx,
+                progress: Number.isFinite(Number(t && t.progress))
+                    ? Math.max(-1, Math.min(LUDO_GOAL_STEP, Number(t.progress)))
+                    : -1
+            }))
+            : makeFreshLudoTokens();
+
         result.push({
-            id: col,
+            id: rp.id || `real_${rp.userId}_${col}`,
             userId: String(rp.userId),
             name: rp.name || rp.shortName || 'ተጫዋች',
             shortName: rp.shortName || rp.name || 'ተጫዋች',
             color: col,
             isReal: true,
+            isHardBot: false,
             autoPilot: Boolean(rp.autoPilot),
-            consecutiveSixes: 0,
-            lastDice: 5,
-            tokens: makeFreshLudoTokens()
+            consecutiveSixes: Number(rp.consecutiveSixes) || 0,
+            lastDice: Number(rp.lastDice) || 5,
+            tokens
         });
     });
 
-    const botCount = 1;
-    for (let b = 0; b < botCount && result.length < 4; b++) {
-        const bCol = LUDO_SEAT_COLORS.find(c => !usedColors.has(c)) || LUDO_SEAT_COLORS[result.length % 4];
-        usedColors.add(bCol);
-        const bName = LUDO_SYSTEM_NAMES[b % LUDO_SYSTEM_NAMES.length];
-        result.push({
-            id: bCol,
-            userId: `system_player_${b + 1}`,
-            name: bName,
-            shortName: bName,
-            color: bCol,
-            isReal: false,
-            autoPilot: true,
-            consecutiveSixes: 0,
-            lastDice: 5,
-            tokens: makeFreshLudoTokens()
-        });
+    const hasPending = Array.isArray(pendingQueue) && pendingQueue.length > 0;
+    if (result.length === 1 && !hasPending) {
+        const soloColor = result[0].color;
+        const botSeat = existingHardBot
+            ? {
+                ...existingHardBot,
+                color: LUDO_SEAT_COLORS.find(c => c !== soloColor) || 'green',
+                isReal: false,
+                isHardBot: true,
+                autoPilot: true,
+                shortName: 'አጫዋች',
+                tokens: Array.isArray(existingHardBot.tokens) && existingHardBot.tokens.length === 4
+                    ? existingHardBot.tokens
+                    : makeFreshLudoTokens()
+            }
+            : createServerHardBotForSolo(soloColor, 0);
+        result.push(botSeat);
     }
 
     return result;
@@ -137,9 +169,9 @@ let ludoLiveState = {
     version: 1,
     roundId: initialLudoProfile.roundId,
     dicePercents: initialLudoProfile.dicePercents,
-    matchId: 'M-INIT-' + Date.now(),
-    status: 'playing',
-    players: buildServerDefaultLudoPlayers([]),
+    matchId: null,
+    status: 'waiting_selection',
+    players: [],
     realPlayersCount: 0,
     turnIndex: 0,
     lastDice: 5,
@@ -208,41 +240,11 @@ function applyLudoCaptures(players, movingPlayer, newProgress) {
     return capturedAny;
 }
 
-function sanitizeLudoPlayersForSync(playersArr = []) {
+function sanitizeLudoPlayersForSync(playersArr = [], pendingQueue = []) {
     if (!Array.isArray(playersArr)) return [];
-    const usedColors = new Set();
-
-    const mapped = playersArr.map((pl, idx) => {
-        const defaultSys = LUDO_SYSTEM_NAMES[idx % LUDO_SYSTEM_NAMES.length];
-        const isReal = Boolean(pl && pl.isReal);
-        const tokens = Array.isArray(pl && pl.tokens) && pl.tokens.length === 4
-            ? pl.tokens.map((t, tIdx) => ({
-                id: t && t.id !== undefined ? t.id : tIdx,
-                progress: Number.isFinite(Number(t && t.progress)) ? Math.max(-1, Math.min(LUDO_GOAL_STEP, Number(t.progress))) : -1
-            }))
-            : makeFreshLudoTokens();
-
-        let chosenColor = pl && LUDO_SEAT_COLORS.includes(pl.color) && !usedColors.has(pl.color)
-            ? pl.color
-            : (LUDO_SEAT_COLORS.find(c => !usedColors.has(c)) || LUDO_SEAT_COLORS[idx % LUDO_SEAT_COLORS.length]);
-        usedColors.add(chosenColor);
-
-        return {
-            ...pl,
-            id: chosenColor,
-            userId: pl && pl.userId ? String(pl.userId) : (isReal ? `real_${idx}` : `sys_${idx}`),
-            color: chosenColor,
-            isReal,
-            autoPilot: isReal ? Boolean(pl && pl.autoPilot) : true,
-            name: isReal ? (pl.name || pl.shortName || defaultSys) : defaultSys,
-            shortName: isReal ? (pl.shortName || pl.name || defaultSys) : defaultSys,
-            consecutiveSixes: Number(pl && pl.consecutiveSixes) || 0,
-            lastDice: Number(pl && pl.lastDice) || 5,
-            tokens
-        };
-    });
-
-    const sliced = mapped.slice(0, 4);
+    const realOnes = playersArr.filter(p => p && p.isReal);
+    const existingHardBot = playersArr.find(p => p && p.isHardBot) || null;
+    const sliced = buildServerLudoRoster(realOnes, pendingQueue, existingHardBot);
 
     for (let i = 0; i < sliced.length; i++) {
         const pA = sliced[i];
@@ -272,10 +274,9 @@ function sanitizeLudoPlayersForSync(playersArr = []) {
     return sliced;
 }
 
-function rollWeightedDiceValue(weights = ludoLiveState.dicePercents) {
-    const arr = Array.isArray(weights) && weights.length === 6
-        ? weights.map(w => Math.max(1, Number(w) || 1))
-        : [15, 15, 15, 15, 15, 25];
+function rollHardBotDiceValue(weights = ludoLiveState.dicePercents) {
+    const hardWeights = [10, 12, 14, 16, 20, 28];
+    const arr = Array.isArray(weights) && weights.length === 6 ? hardWeights : [10, 12, 14, 16, 20, 28];
     const total = arr.reduce((a, b) => a + b, 0);
     let r = Math.random() * total;
     for (let i = 0; i < 6; i++) {
@@ -291,15 +292,48 @@ function isLudoTokenMovableServer(token, diceValue) {
     return token.progress >= 0 && token.progress + diceValue <= LUDO_GOAL_STEP;
 }
 
-function pickAutoMoveTokenServer(player, diceValue) {
-    const movable = (player.tokens || []).filter(t => isLudoTokenMovableServer(t, diceValue));
+function pickHardBotMoveTokenServer(allPlayers, botPlayer, diceValue) {
+    const movable = (botPlayer.tokens || []).filter(t => isLudoTokenMovableServer(t, diceValue));
     if (movable.length === 0) return null;
-    const onBoard = movable.filter(t => t.progress >= 0);
-    if (onBoard.length > 0) {
-        onBoard.sort((a, b) => b.progress - a.progress);
-        return onBoard[0];
+
+    const opponents = (allPlayers || []).filter(p => p && p.id !== botPlayer.id);
+    let bestTok = movable[0];
+    let bestScore = -Infinity;
+
+    for (const tok of movable) {
+        const nextProg = (tok.progress === -1 && diceValue === 6)
+            ? 0
+            : Math.min(LUDO_GOAL_STEP, tok.progress + diceValue);
+        let score = 0;
+
+        if (nextProg === LUDO_GOAL_STEP) score += 500;
+        else if (nextProg >= 51) score += 260;
+
+        if (tok.progress === -1 && diceValue === 6) score += 180;
+
+        if (nextProg >= 0 && nextProg < LUDO_MAIN_TRACK_LEN) {
+            const targetPos = getMainTrackPosition(botPlayer.color, nextProg);
+            if (!LUDO_SAFE_PROGRESS_VALUES.has(nextProg) && targetPos !== null) {
+                for (const opp of opponents) {
+                    for (const ot of (opp.tokens || [])) {
+                        if (ot.progress >= 0 && ot.progress < LUDO_MAIN_TRACK_LEN && !LUDO_SAFE_PROGRESS_VALUES.has(ot.progress)) {
+                            const oppPos = getMainTrackPosition(opp.color, ot.progress);
+                            if (oppPos === targetPos) score += 420;
+                        }
+                    }
+                }
+            }
+            if (LUDO_SAFE_PROGRESS_VALUES.has(nextProg)) score += 110;
+        }
+
+        score += nextProg * 3;
+        if (score > bestScore) {
+            bestScore = score;
+            bestTok = tok;
+        }
     }
-    return movable[0];
+
+    return bestTok;
 }
 
 function isPlayerOfflineFromSocket(userId) {
@@ -319,34 +353,56 @@ function scheduleNextServerLudoMatch() {
         const nextProfile = getNextLudoRoundProfile();
         const queuedReal = Array.isArray(ludoLiveState.pendingQueue) ? ludoLiveState.pendingQueue : [];
         const activeReal = (ludoLiveState.players || []).filter(p => p && p.isReal && !isPlayerOfflineFromSocket(p.userId));
-        const combinedReal = [...activeReal, ...queuedReal.map(q => ({
+
+        const pendingAsReal = queuedReal.map(q => ({
             userId: String(q.userId),
             name: q.name || q.shortName || 'ተጫዋች',
             shortName: q.shortName || q.name || 'ተጫዋች',
             color: q.color,
             isReal: true,
             autoPilot: false
-        }))];
+        }));
 
-        ludoLiveState = {
-            version: (Number(ludoLiveState.version) || 1) + 1,
-            roundId: nextProfile.roundId,
-            dicePercents: nextProfile.dicePercents,
-            matchId: 'M-' + Date.now(),
-            status: 'playing',
-            players: buildServerDefaultLudoPlayers(combinedReal),
-            realPlayersCount: combinedReal.length,
-            turnIndex: 0,
-            lastDice: 5,
-            awaitingMove: false,
-            winner: null,
-            pendingQueue: [],
-            preStartSeconds: 0,
-            preStartOpenSeatAvailable: false,
-            preStartPromotedCount: 0,
-            lastCaptureAt: 0,
-            updatedAt: Date.now()
-        };
+        const usedColors = new Set(pendingAsReal.map(p => p.color));
+        const keptReal = activeReal.filter(p => !usedColors.has(p.color) && !pendingAsReal.some(pr => pr.userId === String(p.userId)));
+        const combinedReal = [...pendingAsReal, ...keptReal].slice(0, 4);
+
+        const nextPlayers = buildServerLudoRoster(combinedReal, [], null);
+
+        if (nextPlayers.length === 0) {
+            ludoLiveState = {
+                ...ludoLiveState,
+                version: (Number(ludoLiveState.version) || 1) + 1,
+                roundId: nextProfile.roundId,
+                dicePercents: nextProfile.dicePercents,
+                matchId: null,
+                status: 'waiting_selection',
+                players: [],
+                realPlayersCount: 0,
+                turnIndex: 0,
+                winner: null,
+                pendingQueue: [],
+                updatedAt: Date.now()
+            };
+        } else {
+            ludoLiveState = {
+                ...ludoLiveState,
+                version: (Number(ludoLiveState.version) || 1) + 1,
+                roundId: nextProfile.roundId,
+                dicePercents: nextProfile.dicePercents,
+                matchId: 'M-' + Date.now(),
+                status: 'playing',
+                players: nextPlayers,
+                realPlayersCount: nextPlayers.filter(p => p && p.isReal).length,
+                turnIndex: 0,
+                lastDice: 5,
+                awaitingMove: false,
+                winner: null,
+                pendingQueue: [],
+                updatedAt: Date.now()
+            };
+        }
+
         broadcastLudoStateToAllowed(true);
     }, LUDO_RESTART_DELAY_MS);
 }
@@ -374,16 +430,16 @@ async function stepServerLudoSimulation() {
         activePlayer.autoPilot = true;
     }
 
-    const shouldServerAutoStep = !activePlayer.isReal || Boolean(activePlayer.autoPilot) || isOfflineReal;
+    const shouldServerAutoStep = Boolean(activePlayer.isHardBot) || (activePlayer.isReal && (Boolean(activePlayer.autoPilot) || isOfflineReal));
     if (!shouldServerAutoStep) return;
 
     ludoServerEngineBusy = true;
     try {
-        const rolled = rollWeightedDiceValue(ludoLiveState.dicePercents);
+        const rolled = rollHardBotDiceValue(ludoLiveState.dicePercents);
         ludoLiveState.lastDice = rolled;
         activePlayer.lastDice = rolled;
 
-        const chosenToken = pickAutoMoveTokenServer(activePlayer, rolled);
+        const chosenToken = pickHardBotMoveTokenServer(ludoLiveState.players, activePlayer, rolled);
         let reachedCrown = false;
         let capturedOpponent = false;
 
@@ -411,6 +467,7 @@ async function stepServerLudoSimulation() {
             ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
             ludoLiveState.winner = {
                 ...activePlayer,
+                shortName: activePlayer.isHardBot ? 'አጫዋች' : activePlayer.shortName,
                 prize: potWon
             };
 
@@ -2615,13 +2672,13 @@ io.on('connection', (socket) => {
             ? synced.pendingQueue.slice(0, 3)
             : (ludoLiveState.pendingQueue || []);
 
-        const nextPlayers = Array.isArray(synced.players) && synced.players.length > 0
-            ? sanitizeLudoPlayersForSync(synced.players)
-            : sanitizeLudoPlayersForSync(ludoLiveState.players || []);
+        const nextPlayers = Array.isArray(synced.players)
+            ? sanitizeLudoPlayersForSync(synced.players, nextPendingQueue)
+            : sanitizeLudoPlayersForSync(ludoLiveState.players || [], nextPendingQueue);
 
         const realPlayersCount = nextPlayers.filter(p => p && p.isReal).length;
-        const safeTurnIndex = typeof synced.turnIndex === 'number'
-            ? (synced.turnIndex % Math.max(1, nextPlayers.length))
+        const safeTurnIndex = nextPlayers.length > 0 && typeof synced.turnIndex === 'number'
+            ? (synced.turnIndex % nextPlayers.length)
             : 0;
 
         const nextPreStartSeconds = typeof synced.preStartSeconds === 'number'
@@ -2651,8 +2708,8 @@ io.on('connection', (socket) => {
                 : (Array.isArray(synced.dicePercents) && synced.dicePercents.length === 6
                     ? synced.dicePercents
                     : ludoLiveState.dicePercents),
-            matchId: synced.matchId || ludoLiveState.matchId,
-            status: synced.status || ludoLiveState.status,
+            matchId: nextPlayers.length > 0 ? (synced.matchId || ludoLiveState.matchId) : null,
+            status: nextPlayers.length > 0 ? (synced.status || 'playing') : 'waiting_selection',
             players: nextPlayers,
             realPlayersCount,
             turnIndex: safeTurnIndex,
