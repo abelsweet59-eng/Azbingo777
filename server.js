@@ -1918,23 +1918,100 @@ io.on('connection', (socket) => {
         ]);
 
         const allUserIds = [...allKnownIds].filter(id => /^\d+$/.test(String(id).trim()));
+        const totalUsers = allUserIds.length;
 
-        (async () => {
-            for (let uId of allUserIds) {
-                try {
-                    await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-                        chat_id: uId,
-                        text: `📢 AZ BINGO - ማስታወቂያ\n\n${messageText}`
-                    });
-                    await new Promise(resolve => setTimeout(resolve, 150));
-                } catch (e) {}
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        async function sendBroadcastMessageWithRetry(chatId, text, attempt = 1) {
+            try {
+                await axios.post(
+                    `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+                    {
+                        chat_id: chatId,
+                        text: text
+                    },
+                    { timeout: 10000 }
+                );
+                return { status: 'sent' };
+            } catch (err) {
+                const statusCode = err?.response?.status;
+                const retryAfterSec = Number(err?.response?.data?.parameters?.retry_after || 0);
+
+                if (statusCode === 429 && attempt <= 4) {
+                    const waitMs = Math.max(1000, (retryAfterSec > 0 ? retryAfterSec : 5 * attempt) * 1000) + 500;
+                    await sleep(waitMs);
+                    return sendBroadcastMessageWithRetry(chatId, text, attempt + 1);
+                }
+
+                if ((!statusCode || statusCode >= 500) && attempt <= 2) {
+                    await sleep(1500 * attempt);
+                    return sendBroadcastMessageWithRetry(chatId, text, attempt + 1);
+                }
+
+                if (statusCode === 403 || statusCode === 400) {
+                    return { status: 'blocked_or_invalid' };
+                }
+
+                return { status: 'failed' };
             }
-        })();
+        }
 
         socket.emit('adminBroadcastResponse', {
             success: true,
-            message: `✅ ማስታወቂያው ለተጠቃሚዎች በሂደት ላይ ይላካል! (አጠቃላይ ተመዝጋቢዎች: ${allUserIds.length})`
+            message: `✅ ማስታወቂያው ቀስ እያለ መላክ ጀምሯል! አጠቃላይ ተጠቃሚዎች: ${totalUsers}`
         });
+
+        (async () => {
+            let sentCount = 0;
+            let blockedOrInvalidCount = 0;
+            let failedCount = 0;
+
+            const batchSize = 15;
+            const perMessageDelayMs = 250;
+            const batchPauseMs = 2000;
+
+            const formattedText = `📢 AZ BINGO - ማስታወቂያ\n\n${messageText}`;
+
+            for (let i = 0; i < allUserIds.length; i++) {
+                const uId = allUserIds[i];
+                const result = await sendBroadcastMessageWithRetry(uId, formattedText);
+
+                if (result.status === 'sent') sentCount++;
+                else if (result.status === 'blocked_or_invalid') blockedOrInvalidCount++;
+                else failedCount++;
+
+                await sleep(perMessageDelayMs);
+
+                if ((i + 1) % batchSize === 0 && i + 1 < allUserIds.length) {
+                    await sleep(batchPauseMs);
+                }
+            }
+
+            const reportMsg =
+                `📊 *የማስታወቂያ ስርጭት ተጠናቋል (Broadcast Report)*\n\n` +
+                `👥 አጠቃላይ ኢላማ የተደረጉ: *${totalUsers}*\n` +
+                `✅ የደረሰው: *${sentCount}*\n` +
+                `🚫 ቦቱን ያቆሙ/የዘጉ ወይም የተሳሳተ ID: *${blockedOrInvalidCount}*\n` +
+                `⚠️ ያልተሳካ (ሌላ ስህተት): *${failedCount}*`;
+
+            socket.emit('adminBroadcastComplete', {
+                totalUsers,
+                sentCount,
+                blockedOrInvalidCount,
+                failedCount,
+                message: reportMsg
+            });
+
+            for (let adminChatId of ADMIN_CHAT_IDS) {
+                try {
+                    await axios.post(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                        chat_id: adminChatId,
+                        text: reportMsg,
+                        parse_mode: 'Markdown'
+                    });
+                } catch (e) {}
+            }
+        })();
     });
 
     socket.on('tempSelectCards', (cards) => {
