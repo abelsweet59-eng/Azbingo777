@@ -131,8 +131,8 @@
         }
 
         .seat-dice-box {
-            width: 52px;
-            height: 52px;
+            width: 54px;
+            height: 54px;
             border-radius: 13px;
             background: rgba(5, 13, 38, 0.95);
             border: 2px solid rgba(255, 255, 255, 0.24);
@@ -141,7 +141,7 @@
             justify-content: center;
             position: relative;
             flex-shrink: 0;
-            perspective: 420px;
+            perspective: 460px;
             cursor: pointer;
             transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
@@ -150,17 +150,18 @@
             box-shadow: 0 0 14px rgba(250, 204, 21, 0.72);
         }
         .seat-dice-box.rolling-pop {
-            border-color: #ffffff;
-            box-shadow: 0 0 22px rgba(255, 255, 255, 0.95), 0 0 32px rgba(250, 204, 21, 0.85);
+            transform: scale(1.12);
+            border-color: #fde047;
+            box-shadow: 0 0 24px rgba(250, 204, 21, 0.98), 0 0 36px rgba(34, 211, 238, 0.65);
         }
         .seat-dice-box.disabled-dice {
             cursor: default;
-            opacity: 0.88;
+            opacity: 0.9;
         }
 
         .seat-mini-cube {
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
             border-radius: 10px;
             background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
             border: 2px solid #cbd5e1;
@@ -172,17 +173,17 @@
             transition: transform 0.14s ease, box-shadow 0.14s ease;
         }
         .seat-dice-box.rolling-pop .seat-mini-cube {
-            background: linear-gradient(145deg, #ffffff 0%, #ffffff 100%);
-            border-color: #ffffff;
-            box-shadow: 0 0 18px rgba(255, 255, 255, 1), inset 0 2px 5px rgba(255, 255, 255, 1);
-            animation: seatDiceCrispSpin 0.34s cubic-bezier(0.28, 0.05, 0.22, 1) infinite;
+            background: linear-gradient(145deg, #ffffff 0%, #fef9c3 100%);
+            border-color: #facc15;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.95), inset 0 2px 5px rgba(255, 255, 255, 1);
+            animation: seatDiceCrispSpin 0.26s linear infinite;
         }
         @keyframes seatDiceCrispSpin {
-            0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(-18deg) scale(1.04); }
-            25%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(22deg) scale(1.16); }
-            50%  { transform: rotateX(270deg) rotateY(220deg) rotateZ(-16deg) scale(1.2); }
-            75%  { transform: rotateX(330deg) rotateY(310deg) rotateZ(20deg) scale(1.14); }
-            100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(-18deg) scale(1.04); }
+            0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(-22deg) scale(1.06); }
+            25%  { transform: rotateX(180deg) rotateY(120deg) rotateZ(24deg) scale(1.18); }
+            50%  { transform: rotateX(270deg) rotateY(240deg) rotateZ(-20deg) scale(1.22); }
+            75%  { transform: rotateX(340deg) rotateY(320deg) rotateZ(22deg) scale(1.15); }
+            100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(-22deg) scale(1.06); }
         }
         .seat-pip {
             width: 7px;
@@ -236,6 +237,10 @@
         .track-cell.bg-ludo-green { background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%); }
         .track-cell.bg-ludo-yellow { background: linear-gradient(180deg, #facc15 0%, #eab308 100%); }
         .track-cell.bg-ludo-blue { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%); }
+        .track-cell.step-active-cell {
+            box-shadow: inset 0 0 0 2.5px #f59e0b, inset 0 0 10px rgba(250, 204, 21, 0.85);
+            background-color: #fef9c3;
+        }
         .yard-quadrant {
             display: flex;
             align-items: center;
@@ -307,7 +312,7 @@
             justify-content: center;
             z-index: 15;
             pointer-events: none;
-            transition: transform 0.2s ease;
+            transition: transform 0.16s ease;
         }
         .pawn-wrapper.yard-pawn {
             position: relative;
@@ -342,20 +347,20 @@
         }
         @keyframes pawnSingleStepArc {
             0%   { transform: translateY(0) scale(1); }
-            45%  { transform: translateY(-12px) scale(1.18); }
+            45%  { transform: translateY(-15px) scale(1.25); }
             100% { transform: translateY(0) scale(1); }
         }
         .pawn-wrapper.stepping-hop {
             z-index: 35;
-            animation: pawnSingleStepArc 0.42s cubic-bezier(0.25, 1.35, 0.5, 1);
+            animation: pawnSingleStepArc 0.28s cubic-bezier(0.25, 1.35, 0.5, 1);
         }
         .step-land-ring {
             position: absolute;
-            inset: 6%;
+            inset: 4%;
             border-radius: 9999px;
-            border: 2.5px solid #fde047;
-            background: rgba(254, 240, 138, 0.38);
-            animation: landPulse 0.45s ease-out forwards;
+            border: 2.5px solid #f59e0b;
+            background: rgba(254, 240, 138, 0.55);
+            animation: landPulse 0.32s ease-out forwards;
             pointer-events: none;
             z-index: 22;
         }
@@ -367,15 +372,15 @@
             position: absolute;
             inset: -30%;
             border-radius: 9999px;
-            border: 3px solid #facc15;
-            background: radial-gradient(circle, rgba(254, 240, 138, 0.85), transparent 70%);
-            animation: burstExpand 0.48s ease-out forwards;
+            border: 3px solid #ef4444;
+            background: radial-gradient(circle, rgba(254, 202, 202, 0.92), transparent 70%);
+            animation: burstExpand 0.52s ease-out forwards;
             pointer-events: none;
             z-index: 40;
         }
         @keyframes burstExpand {
             0% { transform: scale(0.3); opacity: 1; }
-            100% { transform: scale(1.9); opacity: 0; }
+            100% { transform: scale(2.0); opacity: 0; }
         }
         .gold-mode-btn {
             background: linear-gradient(180deg, #1b2b65 0%, #0f193d 100%);
@@ -783,6 +788,19 @@
             ludoStepPulseCellKey = null;
         }
 
+        function triggerCaptureBurstAt(color, progress) {
+            if (typeof progress !== 'number' || progress < 0 || progress >= 52) return;
+            const [r, c] = resolveLudoBoardCoords(color, progress);
+            ludoBurstCellKey = `${r},${c}`;
+            playLudoFx('capture');
+            setTimeout(() => {
+                if (ludoBurstCellKey === `${r},${c}`) {
+                    ludoBurstCellKey = null;
+                    renderLudoBoardOnly();
+                }
+            }, 560);
+        }
+
         function isUserInPendingQueue() {
             return ludoPendingQueue.some(q => String(q.userId) === String(telegramUserId));
         }
@@ -1002,6 +1020,31 @@
             return LUDO_HOME_CROWN_COORDS[color];
         }
 
+        function runLocalDiceSpinAnimation(playerId, finalDiceValue, onComplete) {
+            clearStepAnimationTimers();
+            ludoIsAnimating = true;
+            ludoRollingPlayerId = playerId;
+            ludoSpinFaceValue = Math.floor(Math.random() * 6) + 1;
+            playLudoFx('dice');
+            renderLudoHudPods();
+
+            let ticks = 0;
+            ludoSpinFaceTimer = setInterval(() => {
+                ticks += 1;
+                ludoSpinFaceValue = ((ludoSpinFaceValue + Math.floor(Math.random() * 4) + 1) % 6) + 1;
+                if (ticks % 2 === 0) playLudoFx('dice');
+                renderLudoHudPods();
+                if (ticks >= 7) {
+                    clearInterval(ludoSpinFaceTimer);
+                    ludoSpinFaceTimer = null;
+                    ludoSpinFaceValue = finalDiceValue;
+                    ludoRollingPlayerId = null;
+                    renderLudoHudPods();
+                    if (typeof onComplete === 'function') onComplete();
+                }
+            }, 95);
+        }
+
         function handleSeatDiceClick(seatColor) {
             if (ludoMatchState.status !== 'playing' || ludoMatchState.awaitingMove || ludoIsAnimating) return;
             const activeP = ludoMatchState.players[ludoMatchState.turnIndex];
@@ -1009,39 +1052,78 @@
 
             activeP.autoPilot = false;
             const rolled = Math.floor(Math.random() * 6) + 1;
-            activeP.lastDice = rolled;
-            ludoMatchState.lastDice = rolled;
 
-            const movableTokens = activeP.tokens.filter(t => isLudoTokenMovable(t, rolled));
-            if (movableTokens.length === 0) {
-                ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
-                ludoMatchState.awaitingMove = false;
-                renderLudoAll();
-                emitLudoLiveSync();
-                return;
-            }
+            runLocalDiceSpinAnimation(activeP.id, rolled, () => {
+                activeP.lastDice = rolled;
+                ludoMatchState.lastDice = rolled;
 
-            const outOnBoardCount = activeP.tokens.filter(t => t.progress >= 0 && t.progress < LUDO_GOAL_STEP).length;
-            if (movableTokens.length === 1 || outOnBoardCount === 0) {
-                const tok = movableTokens[0];
-                if (tok.progress === -1 && rolled === 6) {
-                    tok.progress = 0;
-                } else {
-                    tok.progress = Math.min(LUDO_GOAL_STEP, tok.progress + rolled);
-                }
-                if (rolled !== 6) {
+                const movableTokens = activeP.tokens.filter(t => isLudoTokenMovable(t, rolled));
+                if (movableTokens.length === 0) {
+                    ludoIsAnimating = false;
                     ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
+                    ludoMatchState.awaitingMove = false;
+                    renderLudoAll();
+                    emitLudoLiveSync();
+                    return;
                 }
-                ludoMatchState.awaitingMove = false;
-                playLudoFx('step');
+
+                const outOnBoardCount = activeP.tokens.filter(t => t.progress >= 0 && t.progress < LUDO_GOAL_STEP).length;
+                if (movableTokens.length === 1 || outOnBoardCount === 0) {
+                    const tok = movableTokens[0];
+                    const startProg = tok.progress;
+                    const endProg = (tok.progress === -1 && rolled === 6)
+                        ? 0
+                        : Math.min(LUDO_GOAL_STEP, tok.progress + rolled);
+
+                    if (startProg === -1 && endProg === 0) {
+                        tok.progress = 0;
+                        ludoActiveHoppingToken = { playerId: activeP.id, tokenId: tok.id };
+                        const [sr, sc] = resolveLudoBoardCoords(activeP.color, 0);
+                        ludoStepPulseCellKey = `${sr},${sc}`;
+                        playLudoFx('step');
+                        renderLudoAll();
+                        setTimeout(() => {
+                            if (rolled !== 6) {
+                                ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
+                            }
+                            ludoMatchState.awaitingMove = false;
+                            clearStepAnimationTimers();
+                            renderLudoAll();
+                            emitLudoLiveSync();
+                        }, 300);
+                        return;
+                    }
+
+                    let curStep = Math.max(0, startProg);
+                    ludoActiveHoppingToken = { playerId: activeP.id, tokenId: tok.id };
+                    ludoHopTimer = setInterval(() => {
+                        if (curStep >= endProg) {
+                            clearInterval(ludoHopTimer);
+                            ludoHopTimer = null;
+                            if (rolled !== 6) {
+                                ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
+                            }
+                            ludoMatchState.awaitingMove = false;
+                            clearStepAnimationTimers();
+                            renderLudoAll();
+                            emitLudoLiveSync();
+                            return;
+                        }
+                        curStep += 1;
+                        tok.progress = curStep;
+                        const [r, c] = resolveLudoBoardCoords(activeP.color, curStep);
+                        ludoStepPulseCellKey = `${r},${c}`;
+                        playLudoFx('step');
+                        renderLudoAll();
+                    }, 240);
+                    return;
+                }
+
+                ludoIsAnimating = false;
+                ludoMatchState.awaitingMove = true;
                 renderLudoAll();
                 emitLudoLiveSync();
-                return;
-            }
-
-            ludoMatchState.awaitingMove = true;
-            renderLudoAll();
-            emitLudoLiveSync();
+            });
         }
 
         function handleLudoTokenTap(playerId, tokenId) {
@@ -1052,21 +1134,55 @@
             if (!tok || !isLudoTokenMovable(tok, ludoMatchState.lastDice)) return;
 
             const rolled = ludoMatchState.lastDice;
-            if (tok.progress === -1 && rolled === 6) {
-                tok.progress = 0;
-            } else {
-                tok.progress = Math.min(LUDO_GOAL_STEP, tok.progress + rolled);
-            }
-            if (rolled !== 6) {
-                ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
-            }
+            const startProg = tok.progress;
+            const endProg = (tok.progress === -1 && rolled === 6)
+                ? 0
+                : Math.min(LUDO_GOAL_STEP, tok.progress + rolled);
+
             ludoMatchState.awaitingMove = false;
-            playLudoFx('step');
-            renderLudoAll();
-            emitLudoLiveSync();
+            ludoIsAnimating = true;
+            ludoActiveHoppingToken = { playerId: activeP.id, tokenId: tok.id };
+
+            if (startProg === -1 && endProg === 0) {
+                tok.progress = 0;
+                const [sr, sc] = resolveLudoBoardCoords(activeP.color, 0);
+                ludoStepPulseCellKey = `${sr},${sc}`;
+                playLudoFx('step');
+                renderLudoAll();
+                setTimeout(() => {
+                    if (rolled !== 6) {
+                        ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
+                    }
+                    clearStepAnimationTimers();
+                    renderLudoAll();
+                    emitLudoLiveSync();
+                }, 300);
+                return;
+            }
+
+            let curStep = Math.max(0, startProg);
+            ludoHopTimer = setInterval(() => {
+                if (curStep >= endProg) {
+                    clearInterval(ludoHopTimer);
+                    ludoHopTimer = null;
+                    if (rolled !== 6) {
+                        ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
+                    }
+                    clearStepAnimationTimers();
+                    renderLudoAll();
+                    emitLudoLiveSync();
+                    return;
+                }
+                curStep += 1;
+                tok.progress = curStep;
+                const [r, c] = resolveLudoBoardCoords(activeP.color, curStep);
+                ludoStepPulseCellKey = `${r},${c}`;
+                playLudoFx('step');
+                renderLudoAll();
+            }, 240);
         }
 
-        // ተመልካቾች እያንዳንዱን እንቅስቃሴ live እንዲያዩ step-by-step animation ያጫውታል
+        // ተመልካቾች ዳይሱ ሲሽከረከር እና ቶከኑ እያንዳንዱን ቤት ሲረግጥ በግልጽ እንዲያዩ ያደርጋል
         function animateIncomingLiveMove(nextSnapshot, onDone) {
             const prevPlayers = ludoMatchState.players || [];
             const nextPlayers = nextSnapshot.players || [];
@@ -1075,6 +1191,7 @@
             let changedToken = null;
             let fromProg = -1;
             let toProg = -1;
+            let capturedVictim = null;
 
             for (const np of nextPlayers) {
                 const pp = prevPlayers.find(x => x.id === np.id);
@@ -1092,12 +1209,29 @@
                 if (changedPlayer) break;
             }
 
-            if (!changedPlayer || !changedToken || fromProg === toProg) {
+            for (const np of nextPlayers) {
+                const pp = prevPlayers.find(x => x.id === np.id);
+                if (!pp || !Array.isArray(pp.tokens) || !Array.isArray(np.tokens)) continue;
+                for (const nt of np.tokens) {
+                    const pt = pp.tokens.find(x => x.id === nt.id);
+                    if (pt && pt.progress >= 0 && pt.progress < 52 && nt.progress === -1) {
+                        capturedVictim = { color: np.color, oldProgress: pt.progress };
+                        break;
+                    }
+                }
+                if (capturedVictim) break;
+            }
+
+            const diceChanged = (nextSnapshot.lastDice !== undefined && nextSnapshot.lastDice !== ludoMatchState.lastDice)
+                || (changedPlayer && changedPlayer.lastDice !== undefined);
+
+            if ((!changedPlayer || !changedToken || fromProg === toProg) && !diceChanged) {
                 ludoMatchState = {
                     ...ludoMatchState,
                     ...nextSnapshot,
                     players: nextPlayers
                 };
+                if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
                 renderLudoAll();
                 if (typeof onDone === 'function') onDone();
                 return;
@@ -1105,55 +1239,86 @@
 
             clearStepAnimationTimers();
             ludoIsAnimating = true;
-            ludoRollingPlayerId = changedPlayer.id;
-            ludoSpinFaceValue = nextSnapshot.lastDice || changedPlayer.lastDice || 5;
-            ludoActiveHoppingToken = { playerId: changedPlayer.id, tokenId: changedToken.id };
+            const rollerId = changedPlayer
+                ? changedPlayer.id
+                : ((nextPlayers[nextSnapshot.turnIndex] || nextPlayers[0] || {}).id || null);
+            const targetDiceVal = nextSnapshot.lastDice || (changedPlayer && changedPlayer.lastDice) || 5;
 
-            const liveTokObj = ludoMatchState.players
-                .find(p => p.id === changedPlayer.id)?.tokens
-                .find(t => t.id === changedToken.id);
-
+            ludoRollingPlayerId = rollerId;
+            ludoSpinFaceValue = Math.floor(Math.random() * 6) + 1;
             playLudoFx('dice');
             renderLudoHudPods();
 
-            setTimeout(() => {
-                ludoRollingPlayerId = null;
-                if (fromProg === -1 && toProg === 0 && liveTokObj) {
-                    liveTokObj.progress = 0;
-                    const [sr, sc] = resolveLudoBoardCoords(changedPlayer.color, 0);
-                    ludoStepPulseCellKey = `${sr},${sc}`;
-                    playLudoFx('step');
-                    renderLudoAll();
-                    setTimeout(() => {
-                        ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
-                        clearStepAnimationTimers();
-                        renderLudoAll();
-                        if (typeof onDone === 'function') onDone();
-                    }, 320);
-                    return;
-                }
+            let spinTicks = 0;
+            ludoSpinFaceTimer = setInterval(() => {
+                spinTicks += 1;
+                ludoSpinFaceValue = ((ludoSpinFaceValue + Math.floor(Math.random() * 4) + 1) % 6) + 1;
+                if (spinTicks % 2 === 0) playLudoFx('dice');
+                renderLudoHudPods();
 
-                let curStep = Math.max(0, fromProg);
-                const targetStep = toProg;
+                if (spinTicks >= 6) {
+                    clearInterval(ludoSpinFaceTimer);
+                    ludoSpinFaceTimer = null;
+                    ludoSpinFaceValue = targetDiceVal;
+                    ludoRollingPlayerId = null;
 
-                ludoHopTimer = setInterval(() => {
-                    if (curStep >= targetStep) {
-                        clearInterval(ludoHopTimer);
-                        ludoHopTimer = null;
-                        ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
+                    if (!changedPlayer || !changedToken || fromProg === toProg) {
+                        ludoMatchState = {
+                            ...ludoMatchState,
+                            ...nextSnapshot,
+                            players: nextPlayers
+                        };
+                        if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
                         clearStepAnimationTimers();
                         renderLudoAll();
                         if (typeof onDone === 'function') onDone();
                         return;
                     }
-                    curStep += 1;
-                    if (liveTokObj) liveTokObj.progress = curStep;
-                    const [r, c] = resolveLudoBoardCoords(changedPlayer.color, curStep);
-                    ludoStepPulseCellKey = `${r},${c}`;
-                    playLudoFx('step');
-                    renderLudoAll();
-                }, 260);
-            }, 350);
+
+                    ludoActiveHoppingToken = { playerId: changedPlayer.id, tokenId: changedToken.id };
+                    const liveTokObj = ludoMatchState.players
+                        .find(p => p.id === changedPlayer.id)?.tokens
+                        .find(t => t.id === changedToken.id);
+
+                    if (fromProg === -1 && toProg === 0 && liveTokObj) {
+                        liveTokObj.progress = 0;
+                        const [sr, sc] = resolveLudoBoardCoords(changedPlayer.color, 0);
+                        ludoStepPulseCellKey = `${sr},${sc}`;
+                        playLudoFx('step');
+                        renderLudoAll();
+                        setTimeout(() => {
+                            ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
+                            if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
+                            clearStepAnimationTimers();
+                            renderLudoAll();
+                            if (typeof onDone === 'function') onDone();
+                        }, 300);
+                        return;
+                    }
+
+                    let curStep = Math.max(0, fromProg);
+                    const targetStep = toProg;
+
+                    ludoHopTimer = setInterval(() => {
+                        if (curStep >= targetStep) {
+                            clearInterval(ludoHopTimer);
+                            ludoHopTimer = null;
+                            ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
+                            if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
+                            clearStepAnimationTimers();
+                            renderLudoAll();
+                            if (typeof onDone === 'function') onDone();
+                            return;
+                        }
+                        curStep += 1;
+                        if (liveTokObj) liveTokObj.progress = curStep;
+                        const [r, c] = resolveLudoBoardCoords(changedPlayer.color, curStep);
+                        ludoStepPulseCellKey = `${r},${c}`;
+                        playLudoFx('step');
+                        renderLudoAll();
+                    }, 240);
+                }
+            }, 95);
         }
 
         function drainLiveStreamQueue() {
@@ -1303,8 +1468,9 @@
             openLudoModal(
                 '👑',
                 'LUDO KING RULES • የሉዶ ኪንግ ህጎች',
-                `• Real ተጫዋቾች ቢወጡ በ AUTO ይቀጥላል: ሁለት Real ተጫዋቾች እየተጫወቱ አንዱ ወይም ሁለቱም ቢወጡ ጨዋታው በ AUTO ቀጥሎ አሸናፊ ይለያል እና አዲስ ጨዋታ ይጀምራል።
-• Live ተመልካቾች: ሌሎች ተጠቃሚዎች እያንዳንዱን የዳይስ እና የጠጠር እንቅስቃሴ በቀጥታ (Live) ያያሉ።`
+                `• መበላላት (Capture): ከ Star (★) እና ከመነሻ/መውጫ ቤት ውጭ አንድ ተጫዋች ሌላውን ሲደርስበት የተበላውን ቶከን ወደ ቤቱ ይመልሳል።
+• Real ተጫዋቾች ቢወጡ በ AUTO ይቀጥላል: ሁለት Real ተጫዋቾች እየተጫወቱ አንዱ ወይም ሁለቱም ቢወጡ ጨዋታው በ AUTO ቀጥሎ አሸናፊ ይለያል እና አዲስ ጨዋታ ይጀምራል።
+• Live ተመልካቾች: ሌሎች ተጠቃሚዎች እያንዳንዱን የዳይስ መሽከርከር እና የጠጠር ቤት-በ-ቤት እንቅስቃሴ በቀጥታ (Live) ያያሉ።`
             );
         }
 
@@ -1454,9 +1620,14 @@
             if (!banner) return;
             if (ludoMatchState.status === 'finished' && ludoMatchState.winner) {
                 banner.textContent = `🏆 አሸናፊ: ${ludoMatchState.winner.shortName} (${ludoMatchState.winner.prize} ብር) — አዲስ ዙር በቅርቡ ይጀምራል`;
+            } else if (ludoIsAnimating && ludoRollingPlayerId && !ludoActiveHoppingToken) {
+                const rp = players.find(pl => pl.id === ludoRollingPlayerId);
+                banner.textContent = `🎲 ${rp ? rp.shortName : ''} ዳይስ እያሽከረከረ ነው...`;
             } else if (ludoIsAnimating && ludoActiveHoppingToken) {
                 const hp = players.find(pl => pl.id === ludoActiveHoppingToken.playerId);
-                banner.textContent = `📡 LIVE • ${hp ? hp.shortName : ''} እየተንቀሳቀሰ ነው (ዳይስ: ${ludoMatchState.lastDice})`;
+                const ht = hp && (hp.tokens || []).find(t => t.id === ludoActiveHoppingToken.tokenId);
+                const stepNum = ht && ht.progress >= 0 ? ht.progress : 0;
+                banner.textContent = `👣 ${hp ? hp.shortName : ''} ቤት በቤት እየሄደ ነው (ቤት #${stepNum} • ዳይስ: ${ludoMatchState.lastDice})`;
             } else if (isMyTurn && ludoMatchState.awaitingMove) {
                 banner.textContent = `🎲 ${ludoMatchState.lastDice} ወጥቷል — ቶከን ይጫኑ!`;
             } else if (isMyTurn && activePlayer) {
@@ -1495,6 +1666,7 @@
                         cell.innerHTML = `<span class="text-[9px] font-black text-slate-600">★</span>`;
                     }
                     if (ludoStepPulseCellKey === `${r},${c}`) {
+                        cell.classList.add('step-active-cell');
                         const pulseRing = document.createElement('div');
                         pulseRing.className = 'step-land-ring';
                         cell.appendChild(pulseRing);
