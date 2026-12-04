@@ -561,10 +561,7 @@
                             <div id="user-welcome-info" class="text-gray-200 font-bold text-[10px]">ሰላም ተጫዋች</div>
                             <div class="text-[8px] text-gray-400">1 ካርድ (10 ብር) ወይም 2 ካርድ (20 ብር)</div>
                         </div>
-                        <div class="flex items-center gap-1.5 text-right">
-                            <button id="bingo-card-mini-balance" onclick="openHubWalletModal()" class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-400/40 font-mono font-bold whitespace-nowrap cursor-pointer">
-                                💰 0.00 ብር
-                            </button>
+                        <div class="text-right">
                             <div id="reg-status-badge" class="text-[9px] font-black text-amber-400">60 ሰከንድ ይቀረዋል</div>
                         </div>
                     </div>
@@ -2307,11 +2304,9 @@
             const hubBalEl = document.getElementById('hub-wallet-balance');
             const btnBalEl = document.getElementById('hub-wallet-btn-balance');
             const bingoMiniBal = document.getElementById('bingo-mini-balance');
-            const bingoCardMiniBal = document.getElementById('bingo-card-mini-balance');
             if (hubBalEl) hubBalEl.innerText = formatted + " ብር";
             if (btnBalEl) btnBalEl.innerText = formatted + " ብር";
             if (bingoMiniBal) bingoMiniBal.innerText = "💰 " + formatted + " ብር";
-            if (bingoCardMiniBal) bingoCardMiniBal.innerText = "💰 " + formatted + " ብር";
             localStorage.setItem(userLocalStorageKey, formatted);
         }
 
