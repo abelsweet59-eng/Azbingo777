@@ -42,6 +42,8 @@ const LUDO_SEAT_COLORS = ['red', 'green', 'yellow', 'blue'];
 const LUDO_ENTRY_FEE = 50;
 const LUDO_WIN_POT_RATIO = 0.90;
 const LUDO_GOAL_STEP = 56;
+const LUDO_MAIN_TRACK_LEN = 52;
+const LUDO_SAFE_PROGRESS_VALUES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 const LUDO_AUTO_TICK_MS = 2500;
 const LUDO_RESTART_DELAY_MS = 4500;
 
@@ -107,7 +109,7 @@ function buildServerDefaultLudoPlayers(existingRealPlayers = []) {
         });
     });
 
-    const botCount = cleanReal.length >= 2 ? 1 : 1;
+    const botCount = 1;
     for (let b = 0; b < botCount && result.length < 4; b++) {
         const bCol = LUDO_SEAT_COLORS.find(c => !usedColors.has(c)) || LUDO_SEAT_COLORS[result.length % 4];
         usedColors.add(bCol);
@@ -147,6 +149,7 @@ let ludoLiveState = {
     preStartSeconds: 0,
     preStartOpenSeatAvailable: false,
     preStartPromotedCount: 0,
+    lastCaptureAt: 0,
     updatedAt: Date.now()
 };
 
@@ -167,6 +170,42 @@ function broadcastLudoStateToAllowed(force = false) {
             s.emit('ludoSyncState', ludoLiveState);
         }
     });
+}
+
+function getMainTrackPosition(playerColor, progress) {
+    if (typeof progress !== 'number' || progress < 0 || progress >= LUDO_MAIN_TRACK_LEN) {
+        return null;
+    }
+    const colorOffsets = { red: 0, green: 13, yellow: 26, blue: 39 };
+    const offset = colorOffsets[playerColor] ?? 0;
+    return (offset + progress) % LUDO_MAIN_TRACK_LEN;
+}
+
+function applyLudoCaptures(players, movingPlayer, newProgress) {
+    if (!Array.isArray(players) || !movingPlayer) return false;
+    if (newProgress < 0 || newProgress >= LUDO_MAIN_TRACK_LEN) return false;
+    if (LUDO_SAFE_PROGRESS_VALUES.has(newProgress)) return false;
+
+    const targetTrackPos = getMainTrackPosition(movingPlayer.color, newProgress);
+    if (targetTrackPos === null) return false;
+
+    let capturedAny = false;
+    for (const otherPlayer of players) {
+        if (!otherPlayer || otherPlayer.id === movingPlayer.id) continue;
+        if (otherPlayer.color === movingPlayer.color) continue;
+
+        for (const tok of (otherPlayer.tokens || [])) {
+            if (!tok || tok.progress < 0 || tok.progress >= LUDO_MAIN_TRACK_LEN) continue;
+            if (LUDO_SAFE_PROGRESS_VALUES.has(tok.progress)) continue;
+
+            const otherTrackPos = getMainTrackPosition(otherPlayer.color, tok.progress);
+            if (otherTrackPos === targetTrackPos) {
+                tok.progress = -1;
+                capturedAny = true;
+            }
+        }
+    }
+    return capturedAny;
 }
 
 function sanitizeLudoPlayersForSync(playersArr = []) {
@@ -203,7 +242,34 @@ function sanitizeLudoPlayersForSync(playersArr = []) {
         };
     });
 
-    return mapped.slice(0, 4);
+    const sliced = mapped.slice(0, 4);
+
+    for (let i = 0; i < sliced.length; i++) {
+        const pA = sliced[i];
+        if (!pA || !Array.isArray(pA.tokens)) continue;
+        for (const tokA of pA.tokens) {
+            if (!tokA || tokA.progress < 0 || tokA.progress >= LUDO_MAIN_TRACK_LEN) continue;
+            if (LUDO_SAFE_PROGRESS_VALUES.has(tokA.progress)) continue;
+            const posA = getMainTrackPosition(pA.color, tokA.progress);
+            if (posA === null) continue;
+
+            for (let j = 0; j < sliced.length; j++) {
+                if (i === j) continue;
+                const pB = sliced[j];
+                if (!pB || pB.color === pA.color || !Array.isArray(pB.tokens)) continue;
+                for (const tokB of pB.tokens) {
+                    if (!tokB || tokB.progress < 0 || tokB.progress >= LUDO_MAIN_TRACK_LEN) continue;
+                    if (LUDO_SAFE_PROGRESS_VALUES.has(tokB.progress)) continue;
+                    const posB = getMainTrackPosition(pB.color, tokB.progress);
+                    if (posB === posA) {
+                        tokB.progress = -1;
+                    }
+                }
+            }
+        }
+    }
+
+    return sliced;
 }
 
 function rollWeightedDiceValue(weights = ludoLiveState.dicePercents) {
@@ -278,6 +344,7 @@ function scheduleNextServerLudoMatch() {
             preStartSeconds: 0,
             preStartOpenSeatAvailable: false,
             preStartPromotedCount: 0,
+            lastCaptureAt: 0,
             updatedAt: Date.now()
         };
         broadcastLudoStateToAllowed(true);
@@ -318,12 +385,18 @@ async function stepServerLudoSimulation() {
 
         const chosenToken = pickAutoMoveTokenServer(activePlayer, rolled);
         let reachedCrown = false;
+        let capturedOpponent = false;
 
         if (chosenToken) {
             if (chosenToken.progress === -1 && rolled === 6) {
                 chosenToken.progress = 0;
-            } else {
-                chosenToken.progress = Math.min(LUDO_GOAL_STEP, chosenToken.progress + rolled);
+            } else if (chosenToken.progress >= 0) {
+                const nextProg = Math.min(LUDO_GOAL_STEP, chosenToken.progress + rolled);
+                chosenToken.progress = nextProg;
+                capturedOpponent = applyLudoCaptures(ludoLiveState.players, activePlayer, nextProg);
+                if (capturedOpponent) {
+                    ludoLiveState.lastCaptureAt = Date.now();
+                }
             }
             reachedCrown = chosenToken.progress === LUDO_GOAL_STEP;
         }
@@ -362,7 +435,7 @@ async function stepServerLudoSimulation() {
             return;
         }
 
-        if (rolled !== 6 && !reachedCrown) {
+        if (rolled !== 6 && !reachedCrown && !capturedOpponent) {
             ludoLiveState.turnIndex = (activeIdx + 1) % ludoLiveState.players.length;
         }
         ludoLiveState.awaitingMove = false;
@@ -2590,8 +2663,13 @@ io.on('connection', (socket) => {
             preStartSeconds: nextPreStartSeconds,
             preStartOpenSeatAvailable: nextPreStartOpenSeatAvailable,
             preStartPromotedCount: nextPreStartPromotedCount,
+            lastCaptureAt: Number(synced.lastCaptureAt) || ludoLiveState.lastCaptureAt || 0,
             updatedAt: Date.now()
         };
+
+        if (ludoLiveState.status === 'finished' && !ludoNextRoundTimer) {
+            scheduleNextServerLudoMatch();
+        }
 
         broadcastLudoStateToAllowed(true);
     });
