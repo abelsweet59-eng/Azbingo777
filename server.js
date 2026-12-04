@@ -43,7 +43,8 @@ const LUDO_WIN_POT_RATIO = 0.90;
 const LUDO_GOAL_STEP = 56;
 const LUDO_MAIN_TRACK_LEN = 52;
 const LUDO_SAFE_PROGRESS_VALUES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-const LUDO_AUTO_TICK_MS = 1800;
+const LUDO_TURN_WINDOW_MS = 15000;
+const LUDO_AUTO_TICK_MS = 3000;
 const LUDO_RESTART_DELAY_MS = 3500;
 
 const LUDO_BASE_DICE_PERCENTS = [8, 10, 12, 14, 18, 38];
@@ -93,6 +94,8 @@ function createServerHardBotForSolo(realColor, botIdx = 0) {
         isReal: false,
         isHardBot: true,
         autoPilot: true,
+        timeoutCycles: 0,
+        turnDeadlineAt: null,
         consecutiveSixes: 0,
         lastDice: 6,
         tokens: makeFreshLudoTokens()
@@ -135,6 +138,8 @@ function buildServerLudoRoster(existingRealPlayers = [], pendingQueue = [], exis
             isReal: true,
             isHardBot: false,
             autoPilot: Boolean(rp.autoPilot),
+            timeoutCycles: Number(rp.timeoutCycles) || 0,
+            turnDeadlineAt: rp.turnDeadlineAt ? Number(rp.turnDeadlineAt) : null,
             wantContinueNextRound: rp.wantContinueNextRound !== false,
             consecutiveSixes: Number(rp.consecutiveSixes) || 0,
             lastDice: Number(rp.lastDice) || 5,
@@ -175,6 +180,7 @@ let ludoLiveState = {
     players: [],
     realPlayersCount: 0,
     turnIndex: 0,
+    turnDeadlineAt: null,
     lastDice: 6,
     awaitingMove: false,
     winner: null,
@@ -331,11 +337,41 @@ function rollUnbeatableBotDiceAndToken(allPlayers, botPlayer) {
     return { rolled: bestRoll, chosenToken: bestToken };
 }
 
+function rollStandardDiceAndToken(allPlayers, player) {
+    const rolled = Math.floor(Math.random() * 6) + 1;
+    const movable = (player.tokens || []).filter(t => isLudoTokenMovableServer(t, rolled));
+    if (movable.length === 0) {
+        return { rolled, chosenToken: null };
+    }
+    let bestToken = movable[0];
+    let bestScore = -Infinity;
+    for (const tok of movable) {
+        const s = scoreBotMoveForToken(allPlayers, player, tok, rolled);
+        if (s > bestScore) {
+            bestScore = s;
+            bestToken = tok;
+        }
+    }
+    return { rolled, chosenToken: bestToken };
+}
+
 function isPlayerOfflineFromSocket(userId) {
     if (!userId) return true;
     const cleanId = String(userId).trim();
     if (!/^\d+$/.test(cleanId)) return true;
     return !onlineRealUsers.some(u => String(u.userId).trim() === cleanId);
+}
+
+function ensureTurnDeadlineForActivePlayer() {
+    if (ludoLiveState.status !== 'playing') return;
+    if (!Array.isArray(ludoLiveState.players) || ludoLiveState.players.length === 0) return;
+    const idx = ludoLiveState.turnIndex % ludoLiveState.players.length;
+    const p = ludoLiveState.players[idx];
+    if (!p) return;
+
+    if (!ludoLiveState.turnDeadlineAt || ludoLiveState.turnDeadlineAt <= 0) {
+        ludoLiveState.turnDeadlineAt = Date.now() + LUDO_TURN_WINDOW_MS;
+    }
 }
 
 function buildRotatedPlayersFromQueueAndCurrent(currentPlayers, queuedReal) {
@@ -352,6 +388,7 @@ function buildRotatedPlayersFromQueueAndCurrent(currentPlayers, queuedReal) {
         isReal: true,
         isHardBot: false,
         autoPilot: false,
+        timeoutCycles: 0,
         wantContinueNextRound: true,
         tokens: makeFreshLudoTokens()
     }));
@@ -359,7 +396,7 @@ function buildRotatedPlayersFromQueueAndCurrent(currentPlayers, queuedReal) {
     const usedColors = new Set(pendingAsReal.map(p => p.color));
     const keptReal = activeReal
         .filter(p => !usedColors.has(p.color) && !pendingAsReal.some(pr => pr.userId === String(p.userId)))
-        .map(p => ({ ...p, tokens: makeFreshLudoTokens(), lastDice: 5, wantContinueNextRound: true }));
+        .map(p => ({ ...p, tokens: makeFreshLudoTokens(), lastDice: 5, timeoutCycles: 0, wantContinueNextRound: true }));
 
     const combinedReal = [...pendingAsReal, ...keptReal].slice(0, 4);
     return buildServerLudoRoster(combinedReal, [], null);
@@ -387,6 +424,7 @@ function scheduleNextServerLudoMatch() {
                 players: [],
                 realPlayersCount: 0,
                 turnIndex: 0,
+                turnDeadlineAt: null,
                 winner: null,
                 pendingQueue: [],
                 updatedAt: Date.now()
@@ -402,6 +440,7 @@ function scheduleNextServerLudoMatch() {
                 players: nextPlayers,
                 realPlayersCount: nextPlayers.filter(p => p && p.isReal).length,
                 turnIndex: 0,
+                turnDeadlineAt: Date.now() + LUDO_TURN_WINDOW_MS,
                 lastDice: 6,
                 awaitingMove: false,
                 winner: null,
@@ -428,21 +467,46 @@ async function stepServerLudoSimulation() {
     if (ludoLiveState.status !== 'playing') return;
     if (!Array.isArray(ludoLiveState.players) || ludoLiveState.players.length === 0) return;
 
+    const now = Date.now();
     const activeIdx = ludoLiveState.turnIndex % ludoLiveState.players.length;
     const activePlayer = ludoLiveState.players[activeIdx];
     if (!activePlayer) return;
 
+    ensureTurnDeadlineForActivePlayer();
+
     const isOfflineReal = activePlayer.isReal && isPlayerOfflineFromSocket(activePlayer.userId);
-    if (isOfflineReal) {
-        activePlayer.autoPilot = true;
+    const cycles = Number(activePlayer.timeoutCycles) || 0;
+    const deadlinePassed = Boolean(ludoLiveState.turnDeadlineAt && now >= Number(ludoLiveState.turnDeadlineAt));
+
+    if (!activePlayer.isHardBot) {
+        if (activePlayer.autoPilot || cycles >= 2) {
+            activePlayer.autoPilot = true;
+            if (cycles < 2) activePlayer.timeoutCycles = 2;
+        } else if (deadlinePassed) {
+            const nextCycles = cycles + 1;
+            activePlayer.timeoutCycles = nextCycles;
+            if (nextCycles >= 2) {
+                activePlayer.autoPilot = true;
+            }
+            ludoLiveState.turnDeadlineAt = now + (nextCycles >= 2 ? LUDO_AUTO_TICK_MS : LUDO_TURN_WINDOW_MS);
+            ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
+            broadcastLudoStateToAll(true);
+        } else {
+            return;
+        }
     }
 
-    const shouldServerAutoStep = Boolean(activePlayer.isHardBot) || (activePlayer.isReal && (Boolean(activePlayer.autoPilot) || isOfflineReal));
-    if (!shouldServerAutoStep) return;
+    const isInAutoLoop = Boolean(activePlayer.isHardBot) ||
+        (activePlayer.isReal && (Boolean(activePlayer.autoPilot) || (Number(activePlayer.timeoutCycles) || 0) >= 2 || isOfflineReal));
+
+    if (!isInAutoLoop) return;
 
     ludoServerEngineBusy = true;
     try {
-        const { rolled, chosenToken } = rollUnbeatableBotDiceAndToken(ludoLiveState.players, activePlayer);
+        const { rolled, chosenToken } = activePlayer.isHardBot
+            ? rollUnbeatableBotDiceAndToken(ludoLiveState.players, activePlayer)
+            : rollStandardDiceAndToken(ludoLiveState.players, activePlayer);
+
         ludoLiveState.lastDice = rolled;
         activePlayer.lastDice = rolled;
 
@@ -470,6 +534,7 @@ async function stepServerLudoSimulation() {
             const potWon = Math.floor(ludoLiveState.players.length * LUDO_ENTRY_FEE * LUDO_WIN_POT_RATIO);
             ludoLiveState.status = 'finished';
             ludoLiveState.awaitingMove = false;
+            ludoLiveState.turnDeadlineAt = null;
             ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
             ludoLiveState.winner = {
                 ...activePlayer,
@@ -499,8 +564,19 @@ async function stepServerLudoSimulation() {
         }
 
         if (rolled !== 6 && !reachedCrown && !capturedOpponent) {
-            ludoLiveState.turnIndex = (activeIdx + 1) % ludoLiveState.players.length;
+            const nextIdx = (activeIdx + 1) % ludoLiveState.players.length;
+            ludoLiveState.turnIndex = nextIdx;
+            const nextP = ludoLiveState.players[nextIdx];
+            if (nextP && nextP.isReal && !nextP.autoPilot && (Number(nextP.timeoutCycles) || 0) < 2) {
+                nextP.turnDeadlineAt = Date.now() + LUDO_TURN_WINDOW_MS;
+                ludoLiveState.turnDeadlineAt = nextP.turnDeadlineAt;
+            } else {
+                ludoLiveState.turnDeadlineAt = Date.now() + LUDO_AUTO_TICK_MS;
+            }
+        } else {
+            ludoLiveState.turnDeadlineAt = Date.now() + LUDO_AUTO_TICK_MS;
         }
+
         ludoLiveState.awaitingMove = false;
         ludoLiveState.realPlayersCount = ludoLiveState.players.filter(p => p && p.isReal).length;
         ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
@@ -515,7 +591,7 @@ function startServerLudoLoop() {
     if (ludoServerEngineInterval) clearInterval(ludoServerEngineInterval);
     ludoServerEngineInterval = setInterval(() => {
         stepServerLudoSimulation().catch(() => {});
-    }, LUDO_AUTO_TICK_MS);
+    }, 1000);
 }
 
 startServerLudoLoop();
@@ -2716,6 +2792,11 @@ io.on('connection', (socket) => {
         );
         const nextRoundProfile = isNewMatchRound ? getNextLudoRoundProfile() : null;
 
+        let nextDeadline = Number(synced.turnDeadlineAt) || ludoLiveState.turnDeadlineAt || (Date.now() + LUDO_TURN_WINDOW_MS);
+        if (safeTurnIndex !== ludoLiveState.turnIndex || isNewMatchRound) {
+            nextDeadline = Number(synced.turnDeadlineAt) || (Date.now() + LUDO_TURN_WINDOW_MS);
+        }
+
         ludoLiveState = {
             version: Math.max(currentVersion + 1, incomingVersion || 1),
             roundId: nextRoundProfile ? nextRoundProfile.roundId : (synced.roundId || ludoLiveState.roundId),
@@ -2729,6 +2810,7 @@ io.on('connection', (socket) => {
             players: nextPlayers,
             realPlayersCount,
             turnIndex: safeTurnIndex,
+            turnDeadlineAt: nextPlayers.length > 0 ? nextDeadline : null,
             lastDice: synced.lastDice !== undefined ? synced.lastDice : (ludoLiveState.lastDice || 6),
             awaitingMove: Boolean(synced.awaitingMove),
             winner: synced.winner || null,
@@ -2745,6 +2827,29 @@ io.on('connection', (socket) => {
         }
 
         broadcastLudoStateToAll(true);
+    });
+
+    socket.on('ludoReclaimManualTurn', (payload = {}) => {
+        const uid = String(payload.userId || (socket.data && socket.data.userId) || '').trim();
+        if (!uid || !Array.isArray(ludoLiveState.players)) return;
+
+        let changed = false;
+        ludoLiveState.players.forEach((p, idx) => {
+            if (p && p.isReal && String(p.userId).trim() === uid) {
+                p.autoPilot = false;
+                p.timeoutCycles = 0;
+                p.turnDeadlineAt = Date.now() + LUDO_TURN_WINDOW_MS;
+                if (idx === (ludoLiveState.turnIndex % ludoLiveState.players.length)) {
+                    ludoLiveState.turnDeadlineAt = p.turnDeadlineAt;
+                }
+                changed = true;
+            }
+        });
+
+        if (changed) {
+            ludoLiveState.version = (Number(ludoLiveState.version) || 1) + 1;
+            broadcastLudoStateToAll(true);
+        }
     });
 
     socket.on('ludoSetContinueNextRound', (payload = {}) => {
@@ -2781,6 +2886,7 @@ io.on('connection', (socket) => {
                     players: nextPlayers,
                     realPlayersCount: nextPlayers.filter(p => p && p.isReal).length,
                     turnIndex: 0,
+                    turnDeadlineAt: Date.now() + LUDO_TURN_WINDOW_MS,
                     lastDice: 6,
                     awaitingMove: false,
                     winner: null,
@@ -2798,6 +2904,7 @@ io.on('connection', (socket) => {
                     players: [],
                     realPlayersCount: 0,
                     turnIndex: 0,
+                    turnDeadlineAt: null,
                     winner: null,
                     pendingQueue: [],
                     updatedAt: Date.now()
@@ -2822,6 +2929,8 @@ io.on('connection', (socket) => {
                 ludoLiveState.players.forEach(pl => {
                     if (pl && pl.isReal && String(pl.userId).trim() === userId) {
                         pl.autoPilot = false;
+                        pl.timeoutCycles = 0;
+                        pl.turnDeadlineAt = Date.now() + LUDO_TURN_WINDOW_MS;
                         ludoChangedOnReconnect = true;
                     }
                 });
