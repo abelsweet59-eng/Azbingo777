@@ -154,9 +154,14 @@
             border-color: #fde047;
             box-shadow: 0 0 24px rgba(250, 204, 21, 0.98), 0 0 36px rgba(34, 211, 238, 0.65);
         }
+        .seat-dice-box.settled-pop {
+            transform: scale(1.08);
+            border-color: #22d3ee;
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.9), 0 0 26px rgba(250, 204, 21, 0.65);
+        }
         .seat-dice-box.disabled-dice {
             cursor: default;
-            opacity: 0.9;
+            opacity: 0.92;
         }
 
         .seat-mini-cube {
@@ -177,6 +182,11 @@
             border-color: #facc15;
             box-shadow: 0 0 18px rgba(250, 204, 21, 0.95), inset 0 2px 5px rgba(255, 255, 255, 1);
             animation: seatDiceCrispSpin 0.26s linear infinite;
+        }
+        .seat-dice-box.settled-pop .seat-mini-cube {
+            background: linear-gradient(145deg, #ffffff 0%, #ecfeff 100%);
+            border-color: #22d3ee;
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.85), inset 0 2px 4px rgba(255, 255, 255, 1);
         }
         @keyframes seatDiceCrispSpin {
             0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(-22deg) scale(1.06); }
@@ -755,6 +765,7 @@
         let ludoIsAnimating = false;
         let ludoActiveHoppingToken = null;
         let ludoRollingPlayerId = null;
+        let ludoSettledPlayerId = null;
         let ludoSpinFaceValue = 5;
         let ludoHopTimer = null;
         let ludoSpinFaceTimer = null;
@@ -779,12 +790,17 @@
             winner: null
         };
 
+        function pauseBriefly(ms) {
+            return new Promise((resolve) => setTimeout(resolve, ms));
+        }
+
         function clearStepAnimationTimers() {
             if (ludoHopTimer) { clearInterval(ludoHopTimer); ludoHopTimer = null; }
             if (ludoSpinFaceTimer) { clearInterval(ludoSpinFaceTimer); ludoSpinFaceTimer = null; }
             ludoIsAnimating = false;
             ludoActiveHoppingToken = null;
             ludoRollingPlayerId = null;
+            ludoSettledPlayerId = null;
             ludoStepPulseCellKey = null;
         }
 
@@ -1020,29 +1036,47 @@
             return LUDO_HOME_CROWN_COORDS[color];
         }
 
-        function runLocalDiceSpinAnimation(playerId, finalDiceValue, onComplete) {
-            clearStepAnimationTimers();
-            ludoIsAnimating = true;
-            ludoRollingPlayerId = playerId;
-            ludoSpinFaceValue = Math.floor(Math.random() * 6) + 1;
-            playLudoFx('dice');
-            renderLudoHudPods();
-
-            let ticks = 0;
-            ludoSpinFaceTimer = setInterval(() => {
-                ticks += 1;
-                ludoSpinFaceValue = ((ludoSpinFaceValue + Math.floor(Math.random() * 4) + 1) % 6) + 1;
-                if (ticks % 2 === 0) playLudoFx('dice');
-                renderLudoHudPods();
-                if (ticks >= 7) {
+        function spinDiceUntilResult(playerId, finalDiceValue) {
+            return new Promise((resolve) => {
+                if (ludoSpinFaceTimer) {
                     clearInterval(ludoSpinFaceTimer);
                     ludoSpinFaceTimer = null;
-                    ludoSpinFaceValue = finalDiceValue;
-                    ludoRollingPlayerId = null;
-                    renderLudoHudPods();
-                    if (typeof onComplete === 'function') onComplete();
                 }
-            }, 95);
+                const cleanDice = Math.max(1, Math.min(6, Number(finalDiceValue) || 5));
+                ludoIsAnimating = true;
+                ludoActiveHoppingToken = null;
+                ludoSettledPlayerId = null;
+                ludoRollingPlayerId = playerId;
+                ludoSpinFaceValue = Math.floor(Math.random() * 6) + 1;
+                playLudoFx('dice');
+                renderLudoHudPods();
+
+                let ticks = 0;
+                ludoSpinFaceTimer = setInterval(() => {
+                    ticks += 1;
+                    ludoSpinFaceValue = ((ludoSpinFaceValue + Math.floor(Math.random() * 4) + 1) % 6) + 1;
+                    if (ticks % 2 === 0) playLudoFx('dice');
+                    renderLudoHudPods();
+
+                    if (ticks >= 7) {
+                        clearInterval(ludoSpinFaceTimer);
+                        ludoSpinFaceTimer = null;
+
+                        ludoRollingPlayerId = null;
+                        ludoSettledPlayerId = playerId;
+                        ludoSpinFaceValue = cleanDice;
+                        ludoMatchState.lastDice = cleanDice;
+                        const targetPlayer = (ludoMatchState.players || []).find(p => p.id === playerId);
+                        if (targetPlayer) targetPlayer.lastDice = cleanDice;
+                        renderLudoHudPods();
+
+                        setTimeout(() => {
+                            ludoSettledPlayerId = null;
+                            resolve(cleanDice);
+                        }, 480);
+                    }
+                }, 90);
+            });
         }
 
         function handleSeatDiceClick(seatColor) {
@@ -1053,11 +1087,11 @@
             activeP.autoPilot = false;
             const rolled = Math.floor(Math.random() * 6) + 1;
 
-            runLocalDiceSpinAnimation(activeP.id, rolled, () => {
-                activeP.lastDice = rolled;
-                ludoMatchState.lastDice = rolled;
+            spinDiceUntilResult(activeP.id, rolled).then((settledDice) => {
+                activeP.lastDice = settledDice;
+                ludoMatchState.lastDice = settledDice;
 
-                const movableTokens = activeP.tokens.filter(t => isLudoTokenMovable(t, rolled));
+                const movableTokens = activeP.tokens.filter(t => isLudoTokenMovable(t, settledDice));
                 if (movableTokens.length === 0) {
                     ludoIsAnimating = false;
                     ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
@@ -1071,9 +1105,9 @@
                 if (movableTokens.length === 1 || outOnBoardCount === 0) {
                     const tok = movableTokens[0];
                     const startProg = tok.progress;
-                    const endProg = (tok.progress === -1 && rolled === 6)
+                    const endProg = (tok.progress === -1 && settledDice === 6)
                         ? 0
-                        : Math.min(LUDO_GOAL_STEP, tok.progress + rolled);
+                        : Math.min(LUDO_GOAL_STEP, tok.progress + settledDice);
 
                     if (startProg === -1 && endProg === 0) {
                         tok.progress = 0;
@@ -1083,7 +1117,7 @@
                         playLudoFx('step');
                         renderLudoAll();
                         setTimeout(() => {
-                            if (rolled !== 6) {
+                            if (settledDice !== 6) {
                                 ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
                             }
                             ludoMatchState.awaitingMove = false;
@@ -1100,7 +1134,7 @@
                         if (curStep >= endProg) {
                             clearInterval(ludoHopTimer);
                             ludoHopTimer = null;
-                            if (rolled !== 6) {
+                            if (settledDice !== 6) {
                                 ludoMatchState.turnIndex = (ludoMatchState.turnIndex + 1) % ludoMatchState.players.length;
                             }
                             ludoMatchState.awaitingMove = false;
@@ -1182,8 +1216,7 @@
             }, 240);
         }
 
-        // ተመልካቾች ዳይሱ ሲሽከረከር እና ቶከኑ እያንዳንዱን ቤት ሲረግጥ በግልጽ እንዲያዩ ያደርጋል
-        function animateIncomingLiveMove(nextSnapshot, onDone) {
+        async function animateIncomingLiveMove(nextSnapshot, onDone) {
             const prevPlayers = ludoMatchState.players || [];
             const nextPlayers = nextSnapshot.players || [];
 
@@ -1238,87 +1271,68 @@
             }
 
             clearStepAnimationTimers();
-            ludoIsAnimating = true;
             const rollerId = changedPlayer
                 ? changedPlayer.id
                 : ((nextPlayers[nextSnapshot.turnIndex] || nextPlayers[0] || {}).id || null);
             const targetDiceVal = nextSnapshot.lastDice || (changedPlayer && changedPlayer.lastDice) || 5;
 
-            ludoRollingPlayerId = rollerId;
-            ludoSpinFaceValue = Math.floor(Math.random() * 6) + 1;
-            playLudoFx('dice');
-            renderLudoHudPods();
+            await spinDiceUntilResult(rollerId, targetDiceVal);
 
-            let spinTicks = 0;
-            ludoSpinFaceTimer = setInterval(() => {
-                spinTicks += 1;
-                ludoSpinFaceValue = ((ludoSpinFaceValue + Math.floor(Math.random() * 4) + 1) % 6) + 1;
-                if (spinTicks % 2 === 0) playLudoFx('dice');
-                renderLudoHudPods();
+            if (!changedPlayer || !changedToken || fromProg === toProg) {
+                ludoMatchState = {
+                    ...ludoMatchState,
+                    ...nextSnapshot,
+                    players: nextPlayers
+                };
+                if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
+                clearStepAnimationTimers();
+                renderLudoAll();
+                if (typeof onDone === 'function') onDone();
+                return;
+            }
 
-                if (spinTicks >= 6) {
-                    clearInterval(ludoSpinFaceTimer);
-                    ludoSpinFaceTimer = null;
-                    ludoSpinFaceValue = targetDiceVal;
-                    ludoRollingPlayerId = null;
+            ludoIsAnimating = true;
+            ludoActiveHoppingToken = { playerId: changedPlayer.id, tokenId: changedToken.id };
+            const liveTokObj = ludoMatchState.players
+                .find(p => p.id === changedPlayer.id)?.tokens
+                .find(t => t.id === changedToken.id);
 
-                    if (!changedPlayer || !changedToken || fromProg === toProg) {
-                        ludoMatchState = {
-                            ...ludoMatchState,
-                            ...nextSnapshot,
-                            players: nextPlayers
-                        };
-                        if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
-                        clearStepAnimationTimers();
-                        renderLudoAll();
-                        if (typeof onDone === 'function') onDone();
-                        return;
-                    }
+            if (fromProg === -1 && toProg === 0 && liveTokObj) {
+                liveTokObj.progress = 0;
+                const [sr, sc] = resolveLudoBoardCoords(changedPlayer.color, 0);
+                ludoStepPulseCellKey = `${sr},${sc}`;
+                playLudoFx('step');
+                renderLudoAll();
+                await pauseBriefly(300);
+                ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
+                if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
+                clearStepAnimationTimers();
+                renderLudoAll();
+                if (typeof onDone === 'function') onDone();
+                return;
+            }
 
-                    ludoActiveHoppingToken = { playerId: changedPlayer.id, tokenId: changedToken.id };
-                    const liveTokObj = ludoMatchState.players
-                        .find(p => p.id === changedPlayer.id)?.tokens
-                        .find(t => t.id === changedToken.id);
+            let curStep = Math.max(0, fromProg);
+            const targetStep = toProg;
 
-                    if (fromProg === -1 && toProg === 0 && liveTokObj) {
-                        liveTokObj.progress = 0;
-                        const [sr, sc] = resolveLudoBoardCoords(changedPlayer.color, 0);
-                        ludoStepPulseCellKey = `${sr},${sc}`;
-                        playLudoFx('step');
-                        renderLudoAll();
-                        setTimeout(() => {
-                            ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
-                            if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
-                            clearStepAnimationTimers();
-                            renderLudoAll();
-                            if (typeof onDone === 'function') onDone();
-                        }, 300);
-                        return;
-                    }
-
-                    let curStep = Math.max(0, fromProg);
-                    const targetStep = toProg;
-
-                    ludoHopTimer = setInterval(() => {
-                        if (curStep >= targetStep) {
-                            clearInterval(ludoHopTimer);
-                            ludoHopTimer = null;
-                            ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
-                            if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
-                            clearStepAnimationTimers();
-                            renderLudoAll();
-                            if (typeof onDone === 'function') onDone();
-                            return;
-                        }
-                        curStep += 1;
-                        if (liveTokObj) liveTokObj.progress = curStep;
-                        const [r, c] = resolveLudoBoardCoords(changedPlayer.color, curStep);
-                        ludoStepPulseCellKey = `${r},${c}`;
-                        playLudoFx('step');
-                        renderLudoAll();
-                    }, 240);
+            ludoHopTimer = setInterval(() => {
+                if (curStep >= targetStep) {
+                    clearInterval(ludoHopTimer);
+                    ludoHopTimer = null;
+                    ludoMatchState = { ...ludoMatchState, ...nextSnapshot, players: nextPlayers };
+                    if (capturedVictim) triggerCaptureBurstAt(capturedVictim.color, capturedVictim.oldProgress);
+                    clearStepAnimationTimers();
+                    renderLudoAll();
+                    if (typeof onDone === 'function') onDone();
+                    return;
                 }
-            }, 95);
+                curStep += 1;
+                if (liveTokObj) liveTokObj.progress = curStep;
+                const [r, c] = resolveLudoBoardCoords(changedPlayer.color, curStep);
+                ludoStepPulseCellKey = `${r},${c}`;
+                playLudoFx('step');
+                renderLudoAll();
+            }, 240);
         }
 
         function drainLiveStreamQueue() {
@@ -1474,9 +1488,9 @@
             );
         }
 
-        function createSeatDiceHtml(player, isTurn, isRollingNow, canHumanClick) {
+        function createSeatDiceHtml(player, isTurn, isRollingNow, isSettledNow, canHumanClick) {
             const pal = LUDO_COLOR_PALETTE[player.color];
-            const val = isRollingNow ? ludoSpinFaceValue : (player.lastDice || 5);
+            const val = (isRollingNow || isSettledNow) ? ludoSpinFaceValue : (player.lastDice || 5);
             const pips = LUDO_DICE_FACE_PIPS[val] || LUDO_DICE_FACE_PIPS[5];
             let cellsHtml = '';
             for (let i = 0; i < 9; i++) {
@@ -1490,7 +1504,7 @@
 
             const stateCls = isRollingNow
                 ? 'rolling-pop'
-                : (canHumanClick ? 'can-roll' : 'disabled-dice');
+                : (isSettledNow ? 'settled-pop' : (canHumanClick ? 'can-roll' : 'disabled-dice'));
 
             return `
                 <button
@@ -1591,6 +1605,7 @@
 
                 const tagText = p.isReal ? (p.autoPilot ? 'AUTO' : 'REAL') : 'AUTO';
                 const isRollingNow = Boolean(ludoIsAnimating && !ludoActiveHoppingToken && ludoRollingPlayerId === p.id);
+                const isSettledNow = Boolean(ludoIsAnimating && !ludoActiveHoppingToken && !ludoRollingPlayerId && ludoSettledPlayerId === p.id);
                 const canHumanClick = Boolean(
                     isTurn &&
                     String(p.userId) === String(telegramUserId) &&
@@ -1611,7 +1626,7 @@
                         </div>
                     </div>
                 `;
-                const diceHtml = createSeatDiceHtml(p, isTurn, isRollingNow, canHumanClick);
+                const diceHtml = createSeatDiceHtml(p, isTurn, isRollingNow, isSettledNow, canHumanClick);
 
                 podEl.innerHTML = diceOnLeftSide ? `${diceHtml}${infoHtml}` : `${infoHtml}${diceHtml}`;
             });
@@ -1623,6 +1638,9 @@
             } else if (ludoIsAnimating && ludoRollingPlayerId && !ludoActiveHoppingToken) {
                 const rp = players.find(pl => pl.id === ludoRollingPlayerId);
                 banner.textContent = `🎲 ${rp ? rp.shortName : ''} ዳይስ እያሽከረከረ ነው...`;
+            } else if (ludoIsAnimating && ludoSettledPlayerId && !ludoActiveHoppingToken) {
+                const sp = players.find(pl => pl.id === ludoSettledPlayerId);
+                banner.textContent = `🎯 ${sp ? sp.shortName : ''} — የወጣው ዳይስ: ${ludoSpinFaceValue}`;
             } else if (ludoIsAnimating && ludoActiveHoppingToken) {
                 const hp = players.find(pl => pl.id === ludoActiveHoppingToken.playerId);
                 const ht = hp && (hp.tokens || []).find(t => t.id === ludoActiveHoppingToken.tokenId);
