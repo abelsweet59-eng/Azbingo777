@@ -354,19 +354,22 @@ function scheduleNextServerLudoMatch() {
         const queuedReal = Array.isArray(ludoLiveState.pendingQueue) ? ludoLiveState.pendingQueue : [];
         const activeReal = (ludoLiveState.players || []).filter(p => p && p.isReal && !isPlayerOfflineFromSocket(p.userId));
 
-        const pendingAsReal = queuedReal.map(q => ({
+        const pendingAsReal = queuedReal.map((q, idx) => ({
             userId: String(q.userId),
             name: q.name || q.shortName || 'ተጫዋች',
             shortName: q.shortName || q.name || 'ተጫዋች',
-            color: q.color,
+            color: q.color || LUDO_SEAT_COLORS[idx % 4],
             isReal: true,
-            autoPilot: false
+            autoPilot: false,
+            tokens: makeFreshLudoTokens()
         }));
 
         const usedColors = new Set(pendingAsReal.map(p => p.color));
-        const keptReal = activeReal.filter(p => !usedColors.has(p.color) && !pendingAsReal.some(pr => pr.userId === String(p.userId)));
-        const combinedReal = [...pendingAsReal, ...keptReal].slice(0, 4);
+        const keptReal = activeReal
+            .filter(p => !usedColors.has(p.color) && !pendingAsReal.some(pr => pr.userId === String(p.userId)))
+            .map(p => ({ ...p, tokens: makeFreshLudoTokens(), lastDice: 5 }));
 
+        const combinedReal = [...pendingAsReal, ...keptReal].slice(0, 4);
         const nextPlayers = buildServerLudoRoster(combinedReal, [], null);
 
         if (nextPlayers.length === 0) {
@@ -862,10 +865,32 @@ async function processSharedGameWalletAction({ userId, game, actionType, amount,
                 return { ok: false, balance: currentBal, message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" };
             }
             nextBal = Number((currentBal - debitAmt).toFixed(2));
+            userWallets[cleanUserId] = nextBal;
+            await saveWalletToDb(cleanUserId, nextBal);
+            await recordWalletTransaction({
+                userId: cleanUserId,
+                type: `${cleanGame}_debit`,
+                delta: -debitAmt,
+                balanceBefore: currentBal,
+                balanceAfter: nextBal,
+                referenceId: null,
+                note: `${cleanGame} entry/debit`
+            });
         } else if (actionType === 'credit') {
             const creditAmt = normalizePositiveAmount(amount);
             if (creditAmt === null) return { ok: false, balance: currentBal, message: "⚠️ ትክክለኛ የብር መጠን ያስገቡ!" };
             nextBal = Number((currentBal + creditAmt).toFixed(2));
+            userWallets[cleanUserId] = nextBal;
+            await saveWalletToDb(cleanUserId, nextBal);
+            await recordWalletTransaction({
+                userId: cleanUserId,
+                type: `${cleanGame}_credit`,
+                delta: creditAmt,
+                balanceBefore: currentBal,
+                balanceAfter: nextBal,
+                referenceId: null,
+                note: `${cleanGame} prize/credit`
+            });
         } else if (actionType === 'slot_spin') {
             const spinBet = normalizePositiveAmount(betAmount);
             const spinWin = rawNonNegativeNumber(winAmount);
@@ -874,12 +899,11 @@ async function processSharedGameWalletAction({ userId, game, actionType, amount,
                 return { ok: false, balance: currentBal, message: "⚠️ በቂ ቀሪ ሂሳብ የለዎትም!" };
             }
             nextBal = Number((currentBal - spinBet + spinWin).toFixed(2));
+            userWallets[cleanUserId] = nextBal;
+            await saveWalletToDb(cleanUserId, nextBal);
         } else {
             return { ok: false, balance: currentBal, message: "⚠️ ያልታወቀ የዋሌት እርምጃ!" };
         }
-
-        userWallets[cleanUserId] = nextBal;
-        await saveWalletToDb(cleanUserId, nextBal);
 
         return {
             ok: true,
