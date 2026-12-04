@@ -822,7 +822,6 @@
             return realList.length === 1 && hasHardBot;
         }
 
-        // Real ተጫዋቾች 2+ ሲሆኑ ወይም Pending ሲኖር ዙሩ ሲያልቅ እውነተኛ ተጫዋቾች ይገላለጣሉ
         function reconcileRosterWithPendingQueue() {
             const realPlayers = getActiveRealPlayers();
             if (realPlayers.length === 0 && ludoPendingQueue.length === 0) {
@@ -834,7 +833,6 @@
             }
 
             if (realPlayers.length >= 2) {
-                // ከአንድ በላይ Real ተጫዋቾች ሲኖሩ ከባድ አጫዋች አይኖርም
                 ludoMatchState.players = realPlayers;
                 ludoMatchState.status = 'playing';
                 ludoMatchState.turnIndex = ludoMatchState.turnIndex % ludoMatchState.players.length;
@@ -842,7 +840,6 @@
             }
 
             if (realPlayers.length === 1 && ludoPendingQueue.length === 0) {
-                // አንድ ብቻውን ሲገባ 1 ከባድ አጫዋች ይመጣል
                 const soloReal = realPlayers[0];
                 const existingBot = (ludoMatchState.players || []).find(p => p && p.isHardBot);
                 const botSeat = existingBot || createHardBotOpponentForSolo(soloReal.color);
@@ -852,7 +849,6 @@
             }
         }
 
-        // ዙሩ ሲያልቅ Pending ያሉ ተጫዋቾች ከእውነተኛ ተጫዋቾች ጋር ተገላልጠው/ተተክተው አዲስ ዙር ይጀምራሉ
         function finishRoundAndRotatePendingPlayers(winnerPlayer) {
             if (ludoBotTurnTimer) { clearTimeout(ludoBotTurnTimer); ludoBotTurnTimer = null; }
             clearStepAnimationTimers();
@@ -862,7 +858,6 @@
             const isMeWin = Boolean(winnerPlayer && winnerPlayer.isReal && String(winnerPlayer.userId) === String(telegramUserId));
 
             if (isBotWin) {
-                // ከባድ አጫዋች ሲያሸንፍ የተቀነሰውን ሂሳብ በታሪክና በማሳወቂያ ግልጽ ያደርጋል
                 appendTxHistory(`AZ Ludo • ${LUDO_SYSTEM_PLAYER_NAME} አሸነፈ (50 ብር ተቀንሷል)`, LUDO_ENTRY_FEE, 'expense');
             } else if (isMeWin && prize > 0) {
                 if (!hasNumericUserId()) {
@@ -883,7 +878,6 @@
             let nextRoundRealPlayers = [];
 
             if (ludoPendingQueue.length > 0) {
-                // Pending ተጫዋቾችን ከነባር real ተጫዋቾች ጋር በተራ (rotation) ያዋህዳል (ቢበዛ 4 መቀመጫ)
                 const pendingAsReal = ludoPendingQueue.map((q, idx) => {
                     const seatColor = LUDO_SEAT_ORDER.find(c => c === q.color) || LUDO_SEAT_ORDER[idx % 4];
                     return {
@@ -905,7 +899,6 @@
                     .filter(p => !usedColors.has(p.color) && !pendingAsReal.some(pr => pr.userId === p.userId))
                     .map(p => ({ ...p, tokens: createFreshTokens(), lastDice: 5 }));
 
-                // የቀደሙ real ተጫዋቾች እና pending ተጫዋቾች ተገላልጠው እንዲገቡ
                 const merged = [...pendingAsReal, ...keptReal];
                 const dedupColors = new Set();
                 nextRoundRealPlayers = merged.filter(pl => {
@@ -1213,7 +1206,6 @@
             );
 
             if (otherReal.length >= 1) {
-                // ከአንድ በላይ Real ተጫዋቾች ሲኖሩ ያለ bot እውነተኛ ተጫዋቾች ብቻ ይጫወታሉ
                 ludoMatchState = {
                     matchId: ludoMatchState.matchId || `ludo_${Date.now()}`,
                     status: 'playing',
@@ -1224,7 +1216,6 @@
                     winner: null
                 };
             } else {
-                // አንድ ብቻውን ሲገባ 1 ከባድ አጫዋች ይመጣል
                 const botOpponent = createHardBotOpponentForSolo(ludoSelectedColor);
                 ludoMatchState = {
                     matchId: ludoMatchState.matchId || `ludo_${Date.now()}`,
@@ -1306,7 +1297,6 @@
             return LUDO_HOME_CROWN_COORDS[color];
         }
 
-        // ከባድ አጫዋች ጠጠር ሲያርፍ ሌላውን ተጫዋች መብላት እንደሚችል ያረጋግጣል
         function applyCapturesAfterMove(moverPlayer, movedToken) {
             if (!movedToken || movedToken.progress < 0 || movedToken.progress >= 51) return null;
             const [mr, mc] = resolveLudoBoardCoords(moverPlayer.color, movedToken.progress);
@@ -1329,7 +1319,6 @@
             return null;
         }
 
-        // ከባድ አጫዋች በጣም ብልህ እና ጠንካራ እንቅስቃሴ ይመርጣል
         function chooseHardBotToken(botPlayer, diceValue) {
             const movable = (botPlayer.tokens || []).filter(t => isLudoTokenMovable(t, diceValue));
             if (movable.length === 0) return null;
@@ -1342,15 +1331,11 @@
                 const nextProg = (tok.progress === -1 && diceValue === 6) ? 0 : Math.min(LUDO_GOAL_STEP, tok.progress + diceValue);
                 let score = 0;
 
-                // 1. ወደ Goal ማስገባት ትልቅ ነጥብ አለው
                 if (nextProg === LUDO_GOAL_STEP) score += 500;
-                // 2. በ Safe lane ውስጥ መግባት ጥሩ ነው
                 else if (nextProg >= 51) score += 260;
 
-                // 3. ከቤት (yard) ማውጣት
                 if (tok.progress === -1 && diceValue === 6) score += 180;
 
-                // 4. ተቃዋሚ ጠጠር መብላት የሚችል ከሆነ ከፍተኛ ቅድሚያ
                 if (nextProg >= 0 && nextProg < 51) {
                     const [nr, nc] = resolveLudoBoardCoords(botPlayer.color, nextProg);
                     if (!LUDO_SAFE_CELL_KEYS.has(`${nr},${nc}`)) {
@@ -1365,11 +1350,9 @@
                             }
                         }
                     }
-                    // ወደ Safe Star ማረፍ
                     if (LUDO_SAFE_CELL_KEYS.has(`${nr},${nc}`)) score += 110;
                 }
 
-                // 5. ከፍተኛ progress ያለውን ቶከን ማራመድ
                 score += nextProg * 3;
 
                 if (score > bestScore) {
@@ -1400,7 +1383,6 @@
             return false;
         }
 
-        // ብቻውን በሚገባ ጊዜ የከባዱን አጫዋች ተራ ያስኬዳል
         function scheduleHardBotTurnIfNeeded() {
             if (ludoBotTurnTimer) { clearTimeout(ludoBotTurnTimer); ludoBotTurnTimer = null; }
             if (!isSoloAgainstHardBot() || ludoMatchState.status !== 'playing' || ludoIsAnimating) return;
@@ -1411,7 +1393,6 @@
             ludoBotTurnTimer = setTimeout(() => {
                 if (!isSoloAgainstHardBot() || ludoMatchState.status !== 'playing' || ludoIsAnimating) return;
 
-                // ከባዱ አጫዋች ጠንካራ ዳይስ (ብዙ ጊዜ 5 ወይም 6 ወይም መብላት የሚችል ቁጥር) ያሽከረክራል
                 const weightedPool = [6, 6, 5, 4, 6, 3, 2, 1];
                 const rolled = weightedPool[Math.floor(Math.random() * weightedPool.length)];
 
@@ -1967,169 +1948,125 @@
 
         function createSeatDiceHtml(player, isTurn, isRollingNow, isSettledNow, canHumanClick) {
             const pal = LUDO_COLOR_PALETTE[player.color];
-            const val = (isRollingNow || isSettledNow) ? ludoSpinFaceValue : (player.lastDice || 5);
+            const val = isRollingNow
+                ? ludoSpinFaceValue
+                : (isSettledNow ? ludoSpinFaceValue : (player.lastDice || ludoMatchState.lastDice || 5));
             const pips = LUDO_DICE_FACE_PIPS[val] || LUDO_DICE_FACE_PIPS[5];
-            let cellsHtml = '';
+            const isSix = Number(val) === 6;
+
+            let pipsHtml = '';
             for (let i = 0; i < 9; i++) {
-                if (pips.includes(i)) {
-                    const isRedCenter = (val === 1 || val === 4 || val === 5) && i === 4;
-                    cellsHtml += `<span class="seat-pip ${isRedCenter ? 'red-pip' : ''}"></span>`;
-                } else {
-                    cellsHtml += `<span></span>`;
-                }
+                pipsHtml += pips.includes(i)
+                    ? `<span class="seat-pip ${isSix ? 'red-pip' : ''}"></span>`
+                    : `<span></span>`;
             }
 
-            const stateCls = isRollingNow
+            const clickAttr = canHumanClick
+                ? `onclick="handleSeatDiceClick('${player.color}')"`
+                : '';
+
+            const stateClass = isRollingNow
                 ? 'rolling-pop'
                 : (isSettledNow ? 'settled-pop' : (canHumanClick ? 'can-roll' : 'disabled-dice'));
 
             return `
                 <button
                     type="button"
-                    ${canHumanClick ? `onclick="handleSeatDiceClick('${player.color}')"` : 'disabled'}
-                    title="${player.name || player.shortName}"
-                    class="seat-dice-box ${stateCls}"
-                    style="--seat-glow:${pal.ring};"
+                    ${clickAttr}
+                    title="${canHumanClick ? 'ዳይስ ለማንከባለል ይጫኑ' : (isTurn ? 'ተራ ላይ ነው' : 'ዳይስ')}"
+                    style="${isTurn ? `box-shadow: 0 0 14px ${pal.glow}99;` : ''}"
+                    class="seat-dice-box ${stateClass}"
                 >
-                    <div class="seat-mini-cube">${cellsHtml}</div>
+                    <div class="seat-mini-cube">${pipsHtml}</div>
                 </button>
             `;
         }
 
-        function createLudoGlossyPawnSvg(colorKey, movable) {
-            const pal = LUDO_COLOR_PALETTE[colorKey];
-            const gradId = `ludoPawnGrad_${colorKey}_${Math.random().toString(36).slice(2, 7)}`;
-            const wrapper = document.createElement('div');
-            wrapper.className = `pawn-wrapper ${movable ? 'movable' : ''}`;
-            if (movable) {
-                const halo = document.createElement('div');
-                halo.className = 'pawn-movable-halo';
-                wrapper.appendChild(halo);
-            }
-            wrapper.innerHTML += `
-                <svg viewBox="0 0 40 48" class="w-full h-full overflow-visible drop-shadow-[0_3px_3px_rgba(0,0,0,0.55)]">
-                    <defs>
-                        <radialGradient id="${gradId}" cx="35%" cy="28%" r="68%">
-                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
-                            <stop offset="28%" stop-color="${pal.glow}" />
-                            <stop offset="68%" stop-color="${pal.fill}" />
-                            <stop offset="100%" stop-color="${pal.rim}" />
-                        </radialGradient>
-                    </defs>
-                    <ellipse cx="20" cy="44" rx="10" ry="3.2" fill="rgba(15, 23, 42, 0.42)" />
-                    <ellipse cx="20" cy="41.5" rx="9" ry="3" fill="${pal.rim}" stroke="#ffffff" stroke-width="1" />
-                    <path d="M20 3 C11.5 3 5.5 9.4 5.5 17.5 C5.5 27.6 20 41 20 41 C20 41 34.5 27.6 34.5 17.5 C34.5 9.4 28.5 3 20 3 Z" fill="url(#${gradId})" stroke="#ffffff" stroke-width="2.2" />
-                    <circle cx="20" cy="17" r="6.2" fill="#ffffff" stroke="${pal.rim}" stroke-width="1.2" />
-                    <ellipse cx="14.5" cy="10.5" rx="2.6" ry="1.4" transform="rotate(-28 14.5 10.5)" fill="rgba(255,255,255,0.85)" />
-                </svg>
-            `;
-            return wrapper;
-        }
-
         function renderLudoHudPods() {
-            updateWalletDisplay();
-            const potEl = document.getElementById('ludoPotDisplay');
-            if (potEl) potEl.textContent = `${getLudoPrizePot()} ብር`;
-
-            const activeReal = hasActiveRealPlayer();
-            const players = activeReal ? (ludoMatchState.players || []) : [];
-            const realCount = players.filter(p => p && p.isReal && !p.autoPilot).length;
-            const botCount = players.filter(p => p && p.isHardBot).length;
-
-            const badge = document.getElementById('ludoRosterBadge');
-            if (badge) {
-                badge.textContent = activeReal
-                    ? (botCount > 0 ? `1 Real + 1 ከባድ ${LUDO_SYSTEM_PLAYER_NAME}` : `${realCount} REAL`)
-                    : 'WAITING';
-            }
-
-            const connBadge = document.getElementById('ludoConnectionBadge');
-            if (connBadge) {
-                connBadge.textContent = activeReal ? `${players.length}P • 50 ብር • LIVE` : '50 ብር • SELECTION MODE';
-            }
-
-            const activePlayer = activeReal ? (players[ludoMatchState.turnIndex] || players[0] || null) : null;
-            const isMyTurn = Boolean(activeReal && ludoMatchState.status === 'playing' && activePlayer && String(activePlayer.userId) === String(telegramUserId));
-            const activePlayerColors = new Set(players.map(p => p.color));
+            const players = ludoMatchState.players || [];
+            const activePlayer = players[ludoMatchState.turnIndex];
 
             LUDO_SEAT_ORDER.forEach((seatColor) => {
                 const podEl = document.getElementById(`ludo-hud-${seatColor}`);
                 if (!podEl) return;
 
-                const idx = players.findIndex(p => p.color === seatColor);
-                const p = idx >= 0 ? players[idx] : null;
+                const player = players.find(p => p.color === seatColor);
+                const pal = LUDO_COLOR_PALETTE[seatColor];
 
-                if (!p || !activePlayerColors.has(seatColor)) {
-                    podEl.classList.remove('active-turn', 'countdown-urgent');
+                if (!player) {
+                    podEl.className = `seat-pod pod-${seatColor} opacity-50`;
                     podEl.innerHTML = `
-                        <div class="w-full py-2 px-2 flex items-center justify-between text-[9.5px] font-bold text-slate-400/80">
-                            <span>${seatColor.toUpperCase()} ቦታ</span>
-                            <span class="px-1.5 py-0.5 rounded bg-white/5 text-slate-400">FREE</span>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <div class="avatar-ring bg-slate-800 border border-white/20 text-[9px] text-slate-400">FREE</div>
+                            <div class="leading-tight min-w-0">
+                                <div class="seat-name-label text-slate-400">${pal.labelAm.split(' ')[0]}</div>
+                                <div class="text-[8px] text-slate-400 font-bold">ባዶ ቦታ</div>
+                            </div>
                         </div>
+                        <div class="seat-dice-box disabled-dice"><span class="text-[9px] font-black text-slate-500">•</span></div>
                     `;
                     return;
                 }
 
-                const isTurn = activeReal && ludoMatchState.status === 'playing' && ludoMatchState.turnIndex === idx;
-                podEl.classList.toggle('active-turn', isTurn);
-                podEl.classList.toggle('countdown-urgent', Boolean(isTurn && p.isHardBot));
+                const isTurn = activePlayer && activePlayer.id === player.id && ludoMatchState.status === 'playing';
+                const canHumanClick = isTurn
+                    && String(player.userId) === String(telegramUserId)
+                    && !player.autoPilot
+                    && !ludoMatchState.awaitingMove
+                    && !ludoIsAnimating;
 
-                const homeCount = (p.tokens || []).filter(t => t.progress === LUDO_GOAL_STEP).length;
-                const activeCount = (p.tokens || []).filter(t => t.progress >= 0 && t.progress < LUDO_GOAL_STEP).length;
-                const pal = LUDO_COLOR_PALETTE[p.color];
-                const displayName = p.isHardBot ? LUDO_SYSTEM_PLAYER_NAME : formatCompactPlayerName(p.shortName || p.name, 'Real');
-                const initial = displayName.replace(/^@/, '').charAt(0).toUpperCase() || 'P';
-                const modeLabel = p.isHardBot ? 'HARD AUTO' : 'REAL';
+                const isRollingNow = ludoRollingPlayerId === player.id;
+                const isSettledNow = ludoSettledPlayerId === player.id;
 
-                const isRollingNow = Boolean(ludoIsAnimating && !ludoActiveHoppingToken && ludoRollingPlayerId === p.id);
-                const isSettledNow = Boolean(ludoIsAnimating && !ludoActiveHoppingToken && !ludoRollingPlayerId && ludoSettledPlayerId === p.id);
-                const canHumanClick = Boolean(
-                    isTurn &&
-                    String(p.userId) === String(telegramUserId) &&
-                    !ludoMatchState.awaitingMove &&
-                    !ludoIsAnimating
-                );
+                podEl.className = `seat-pod pod-${seatColor} ${isTurn ? 'active-turn' : ''}`;
+                const diceHtml = createSeatDiceHtml(player, isTurn, isRollingNow, isSettledNow, canHumanClick);
+                const displayLabel = player.isHardBot ? LUDO_SYSTEM_PLAYER_NAME : player.shortName;
 
-                const diceOnLeftSide = (p.color === 'green' || p.color === 'yellow');
-                const infoHtml = `
+                const infoBlock = `
                     <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                        <div class="avatar-ring ${pal.badgeBg} border border-white/85">
-                            ${initial}
-                            <span class="absolute -bottom-1 -right-1 text-[7.5px] bg-slate-950 text-amber-300 border border-amber-400/70 rounded px-0.5 leading-tight font-black">${homeCount}/4</span>
+                        <div class="avatar-ring ${pal.badgeBg}">
+                            <span>${player.isHardBot ? '👑' : displayLabel.slice(0, 2).toUpperCase()}</span>
                         </div>
-                        <div class="min-w-0 flex-1 leading-tight">
-                            <div class="seat-name-label" title="${p.name || displayName}">${displayName}</div>
-                            <div class="text-[7.5px] font-bold truncate ${isTurn ? 'text-amber-300' : 'text-slate-300'}">${modeLabel} • ${activeCount} out</div>
+                        <div class="leading-tight min-w-0">
+                            <div class="seat-name-label">${displayLabel}</div>
+                            <div class="text-[8px] font-bold ${isTurn ? 'text-amber-300' : 'text-cyan-300/80'}">
+                                ${isTurn ? '🎲 ተራው ነው' : '⏳ ጠብቅ'}
+                            </div>
                         </div>
                     </div>
                 `;
-                const diceHtml = createSeatDiceHtml(p, isTurn, isRollingNow, isSettledNow, canHumanClick);
 
-                podEl.innerHTML = diceOnLeftSide ? `${diceHtml}${infoHtml}` : `${infoHtml}${diceHtml}`;
+                if (seatColor === 'green' || seatColor === 'yellow') {
+                    podEl.innerHTML = `${diceHtml}${infoBlock}`;
+                } else {
+                    podEl.innerHTML = `${infoBlock}${diceHtml}`;
+                }
             });
+        }
 
-            const banner = document.getElementById('ludoTurnBannerText');
-            if (!banner) return;
-            if (!activeReal) {
-                banner.textContent = 'ተጫዋች በማይኖርበት ጊዜ ጨዋታ አይጀምርም — ቀለም/ካርድ ይምረጡ';
-            } else if (ludoIsAnimating && ludoRollingPlayerId && !ludoActiveHoppingToken) {
-                const rp = players.find(pl => pl.id === ludoRollingPlayerId);
-                banner.textContent = `🎲 ${rp ? rp.shortName : ''} ዳይስ እያሽከረከረ ነው...`;
-            } else if (ludoIsAnimating && ludoSettledPlayerId && !ludoActiveHoppingToken) {
-                const sp = players.find(pl => pl.id === ludoSettledPlayerId);
-                banner.textContent = `🎯 ${sp ? sp.shortName : ''} — የወጣው ዳይስ: ${ludoSpinFaceValue}`;
-            } else if (ludoIsAnimating && ludoActiveHoppingToken) {
-                const hp = players.find(pl => pl.id === ludoActiveHoppingToken.playerId);
-                const ht = hp && (hp.tokens || []).find(t => t.id === ludoActiveHoppingToken.tokenId);
-                const stepNum = ht && ht.progress >= 0 ? ht.progress : 0;
-                banner.textContent = `👣 ${hp ? hp.shortName : ''} ቤት በቤት እየሄደ ነው (ቤት #${stepNum} • ዳይስ: ${ludoMatchState.lastDice})`;
-            } else if (isMyTurn && ludoMatchState.awaitingMove) {
-                banner.textContent = `🎲 ${ludoMatchState.lastDice} ወጥቷል — ቶከን ይጫኑ!`;
-            } else if (isMyTurn && activePlayer) {
-                banner.textContent = `የእርስዎ ተራ — ከ ${activePlayer.color.toUpperCase()} ስም አጠገብ ያለውን ዳይስ ይንኩ!`;
-            } else if (activePlayer) {
-                banner.textContent = `📡 LIVE • የ ${activePlayer.shortName} (${activePlayer.color.toUpperCase()}) ተራ • ዳይስ: ${ludoMatchState.lastDice || 5}`;
-            }
+        function createPawnSvgHtml(color, isMovable, isSteppingNow) {
+            const pal = LUDO_COLOR_PALETTE[color];
+            const uid = `${color}_${Math.random().toString(36).slice(2, 7)}`;
+            return `
+                <div class="pawn-wrapper ${isMovable ? 'movable' : ''} ${isSteppingNow ? 'stepping-hop' : ''}">
+                    ${isMovable ? '<span class="pawn-movable-halo"></span>' : ''}
+                    <svg viewBox="0 0 40 48" class="w-full h-full overflow-visible drop-shadow-[0_3px_3px_rgba(0,0,0,0.55)]">
+                        <defs>
+                            <radialGradient id="pg_${uid}" cx="35%" cy="28%" r="70%">
+                                <stop offset="0%" stop-color="${pal.glow}" />
+                                <stop offset="45%" stop-color="${pal.fill}" />
+                                <stop offset="100%" stop-color="${pal.rim}" />
+                            </radialGradient>
+                        </defs>
+                        <ellipse cx="20" cy="43" rx="12" ry="4" fill="rgba(15,23,42,0.42)" />
+                        <path d="M8 41 C8 35, 13 32, 20 32 C27 32, 32 35, 32 41 Z" fill="url(#pg_${uid})" stroke="#ffffff" stroke-width="1.6" />
+                        <path d="M13 34 L16 18 L24 18 L27 34 Z" fill="url(#pg_${uid})" stroke="#ffffff" stroke-width="1.5" />
+                        <ellipse cx="20" cy="18" rx="7" ry="2.6" fill="${pal.fill}" stroke="#ffffff" stroke-width="1.3" />
+                        <circle cx="20" cy="11.5" r="7.2" fill="url(#pg_${uid})" stroke="#ffffff" stroke-width="1.6" />
+                        <circle cx="17.5" cy="9" r="2.2" fill="rgba(255,255,255,0.65)" />
+                    </svg>
+                </div>
+            `;
         }
 
         function renderLudoBoardOnly() {
@@ -2137,199 +2074,301 @@
             if (!boardEl) return;
             boardEl.innerHTML = '';
 
-            const cellGrid = Array.from({ length: 15 }, () => Array(15).fill(null));
+            const activePlayer = hasActiveRealPlayer() ? (ludoMatchState.players || [])[ludoMatchState.turnIndex] : null;
+            const cellTokensMap = {};
+            const crownTokensMap = {};
+            const yardTokensMap = { red: [], green: [], blue: [], yellow: [] };
+
+            if (hasActiveRealPlayer()) {
+                for (const p of (ludoMatchState.players || [])) {
+                    const isActiveTurnPlayer = activePlayer && activePlayer.id === p.id && ludoMatchState.status === 'playing';
+                    for (const t of (p.tokens || [])) {
+                        const canMoveThisToken = Boolean(
+                            isActiveTurnPlayer
+                            && String(p.userId) === String(telegramUserId)
+                            && !p.autoPilot
+                            && ludoMatchState.awaitingMove
+                            && !ludoIsAnimating
+                            && isLudoTokenMovable(t, ludoMatchState.lastDice)
+                        );
+                        const isSteppingNow = Boolean(
+                            ludoActiveHoppingToken
+                            && ludoActiveHoppingToken.playerId === p.id
+                            && ludoActiveHoppingToken.tokenId === t.id
+                        );
+                        const tokenEntry = {
+                            playerId: p.id,
+                            tokenId: t.id,
+                            color: p.color,
+                            canMove: canMoveThisToken,
+                            isStepping: isSteppingNow
+                        };
+                        if (t.progress === -1) {
+                            yardTokensMap[p.color].push(tokenEntry);
+                        } else if (t.progress >= LUDO_GOAL_STEP) {
+                            if (!crownTokensMap[p.color]) crownTokensMap[p.color] = [];
+                            crownTokensMap[p.color].push(tokenEntry);
+                        } else {
+                            const [tr, tc] = resolveLudoBoardCoords(p.color, t.progress);
+                            const key = `${tr},${tc}`;
+                            if (!cellTokensMap[key]) cellTokensMap[key] = [];
+                            cellTokensMap[key].push(tokenEntry);
+                        }
+                    }
+                }
+            }
+
+            const redHomeSet = new Set(['7,1', '7,2', '7,3', '7,4', '7,5']);
+            const greenHomeSet = new Set(['1,7', '2,7', '3,7', '4,7', '5,7']);
+            const yellowHomeSet = new Set(['7,13', '7,12', '7,11', '7,10', '7,9']);
+            const blueHomeSet = new Set(['13,7', '12,7', '11,7', '10,7', '9,7']);
+
             for (let r = 0; r < 15; r++) {
                 for (let c = 0; c < 15; c++) {
-                    const inTopLeft = r < 6 && c < 6;
-                    const inTopRight = r < 6 && c > 8;
-                    const inBottomLeft = r > 8 && c < 6;
-                    const inBottomRight = r > 8 && c > 8;
-                    const inCenter = r >= 6 && r <= 8 && c >= 6 && c <= 8;
-                    if (inTopLeft || inTopRight || inBottomLeft || inBottomRight || inCenter) continue;
+                    if (r < 6 && c < 6) {
+                        if (r === 0 && c === 0) {
+                            const q = document.createElement('div');
+                            q.className = 'yard-quadrant yard-red';
+                            q.style.gridColumn = '1 / span 6';
+                            q.style.gridRow = '1 / span 6';
+                            q.innerHTML = buildYardCardHtml('red', yardTokensMap.red);
+                            boardEl.appendChild(q);
+                        }
+                        continue;
+                    }
+                    if (r < 6 && c > 8) {
+                        if (r === 0 && c === 9) {
+                            const q = document.createElement('div');
+                            q.className = 'yard-quadrant yard-green';
+                            q.style.gridColumn = '10 / span 6';
+                            q.style.gridRow = '1 / span 6';
+                            q.innerHTML = buildYardCardHtml('green', yardTokensMap.green);
+                            boardEl.appendChild(q);
+                        }
+                        continue;
+                    }
+                    if (r > 8 && c < 6) {
+                        if (r === 9 && c === 0) {
+                            const q = document.createElement('div');
+                            q.className = 'yard-quadrant yard-blue';
+                            q.style.gridColumn = '1 / span 6';
+                            q.style.gridRow = '10 / span 6';
+                            q.innerHTML = buildYardCardHtml('blue', yardTokensMap.blue);
+                            boardEl.appendChild(q);
+                        }
+                        continue;
+                    }
+                    if (r > 8 && c > 8) {
+                        if (r === 9 && c === 9) {
+                            const q = document.createElement('div');
+                            q.className = 'yard-quadrant yard-yellow';
+                            q.style.gridColumn = '10 / span 6';
+                            q.style.gridRow = '10 / span 6';
+                            q.innerHTML = buildYardCardHtml('yellow', yardTokensMap.yellow);
+                            boardEl.appendChild(q);
+                        }
+                        continue;
+                    }
+                    if (r >= 6 && r <= 8 && c >= 6 && c <= 8) {
+                        if (r === 6 && c === 6) {
+                            const hub = document.createElement('div');
+                            hub.className = 'home-crown-hub';
+                            hub.style.gridColumn = '7 / span 3';
+                            hub.style.gridRow = '7 / span 3';
+                            hub.innerHTML = `
+                                <div class="home-tri-red"></div>
+                                <div class="home-tri-green"></div>
+                                <div class="home-tri-yellow"></div>
+                                <div class="home-tri-blue"></div>
+                                <div class="home-center-medallion"><span class="text-xs sm:text-sm">👑</span></div>
+                            `;
+                            boardEl.appendChild(hub);
+                        }
+                        continue;
+                    }
 
+                    const key = `${r},${c}`;
                     const cell = document.createElement('div');
                     cell.className = 'track-cell';
-                    cell.style.gridRow = `${r + 1}`;
-                    cell.style.gridColumn = `${c + 1}`;
 
-                    if ((r === 7 && c >= 1 && c <= 5) || (r === 6 && c === 1)) cell.classList.add('bg-ludo-red');
-                    else if ((c === 7 && r >= 1 && r <= 5) || (r === 1 && c === 8)) cell.classList.add('bg-ludo-green');
-                    else if ((r === 7 && c >= 9 && c <= 13) || (r === 8 && c === 13)) cell.classList.add('bg-ludo-yellow');
-                    else if ((c === 7 && r >= 9 && r <= 13) || (r === 13 && c === 6)) cell.classList.add('bg-ludo-blue');
+                    if (key === '6,1') cell.classList.add('bg-ludo-red');
+                    else if (key === '1,8') cell.classList.add('bg-ludo-green');
+                    else if (key === '8,13') cell.classList.add('bg-ludo-yellow');
+                    else if (key === '13,6') cell.classList.add('bg-ludo-blue');
+                    else if (redHomeSet.has(key)) cell.classList.add('bg-ludo-red');
+                    else if (greenHomeSet.has(key)) cell.classList.add('bg-ludo-green');
+                    else if (yellowHomeSet.has(key)) cell.classList.add('bg-ludo-yellow');
+                    else if (blueHomeSet.has(key)) cell.classList.add('bg-ludo-blue');
 
-                    if (LUDO_STAR_ONLY_KEYS.has(`${r},${c}`) || (r === 6 && c === 1) || (r === 1 && c === 8) || (r === 8 && c === 13) || (r === 13 && c === 6)) {
-                        cell.innerHTML = `<span class="text-[9px] font-black text-slate-600">★</span>`;
+                    if (ludoStepPulseCellKey === key) cell.classList.add('step-active-cell');
+
+                    if (LUDO_STAR_ONLY_KEYS.has(key)) {
+                        const star = document.createElement('span');
+                        star.className = 'text-[10px] sm:text-xs font-black text-slate-500/80 select-none pointer-events-none';
+                        star.textContent = '★';
+                        cell.appendChild(star);
                     }
-                    if (ludoStepPulseCellKey === `${r},${c}`) {
-                        cell.classList.add('step-active-cell');
-                        const pulseRing = document.createElement('div');
-                        pulseRing.className = 'step-land-ring';
-                        cell.appendChild(pulseRing);
+
+                    if (ludoStepPulseCellKey === key) {
+                        const ring = document.createElement('div');
+                        ring.className = 'step-land-ring';
+                        cell.appendChild(ring);
                     }
-                    if (ludoBurstCellKey === `${r},${c}`) {
+
+                    if (ludoBurstCellKey === key) {
                         const burst = document.createElement('div');
                         burst.className = 'capture-burst';
                         cell.appendChild(burst);
                     }
-                    cellGrid[r][c] = cell;
+
+                    const tokensHere = cellTokensMap[key] || [];
+                    if (tokensHere.length > 0) {
+                        const total = tokensHere.length;
+                        tokensHere.forEach((tk, idx) => {
+                            const holder = document.createElement('div');
+                            holder.className = 'w-full h-full flex items-center justify-center relative';
+                            if (total > 1) {
+                                const angle = (idx / total) * Math.PI * 2;
+                                const dx = Math.cos(angle) * 24;
+                                const dy = Math.sin(angle) * 24;
+                                holder.style.transform = `translate(${dx}%, ${dy}%) scale(0.76)`;
+                            }
+                            if (tk.canMove) {
+                                holder.setAttribute('onclick', `handleLudoTokenTap('${tk.playerId}', ${tk.tokenId})`);
+                            }
+                            holder.innerHTML = createPawnSvgHtml(tk.color, tk.canMove, tk.isStepping);
+                            cell.appendChild(holder);
+                        });
+                    }
+
                     boardEl.appendChild(cell);
                 }
             }
+        }
 
-            const yardConfigs = [
-                { color: 'red',    r: 1,  c: 1,  yardCls: 'yard-red',    sockCls: 'socket-red' },
-                { color: 'green',  r: 1,  c: 10, yardCls: 'yard-green',  sockCls: 'socket-green' },
-                { color: 'blue',   r: 10, c: 1,  yardCls: 'yard-blue',   sockCls: 'socket-blue' },
-                { color: 'yellow', r: 10, c: 10, yardCls: 'yard-yellow', sockCls: 'socket-yellow' }
-            ];
-            yardConfigs.forEach((yc) => {
-                const quad = document.createElement('div');
-                quad.className = `yard-quadrant ${yc.yardCls}`;
-                quad.style.gridRow = `${yc.r} / span 6`;
-                quad.style.gridColumn = `${yc.c} / span 6`;
-                const innerCard = document.createElement('div');
-                innerCard.className = 'yard-white-card';
-                for (let idx = 0; idx < 4; idx++) {
-                    const sock = document.createElement('div');
-                    sock.className = `yard-socket ${yc.sockCls}`;
-                    sock.dataset.socket = `${yc.color}_${idx}`;
-                    innerCard.appendChild(sock);
-                }
-                quad.appendChild(innerCard);
-                boardEl.appendChild(quad);
-            });
-
-            const crownHub = document.createElement('div');
-            crownHub.className = 'home-crown-hub';
-            crownHub.style.gridRow = '7 / span 3';
-            crownHub.style.gridColumn = '7 / span 3';
-            crownHub.innerHTML = `<div class="home-tri-red"></div><div class="home-tri-green"></div><div class="home-tri-yellow"></div><div class="home-tri-blue"></div><div class="home-center-medallion">👑</div>`;
-            boardEl.appendChild(crownHub);
-
-            if (!hasActiveRealPlayer()) return;
-
-            const players = ludoMatchState.players || [];
-            const activeP = players[ludoMatchState.turnIndex] || null;
-            const isMyTurn = Boolean(ludoMatchState.status === 'playing' && activeP && String(activeP.userId) === String(telegramUserId));
-            const tokensByCell = new Map();
-
-            players.forEach((player) => {
-                (player.tokens || []).forEach((token) => {
-                    const isHoppingNow = Boolean(ludoIsAnimating && ludoActiveHoppingToken && ludoActiveHoppingToken.playerId === player.id && ludoActiveHoppingToken.tokenId === token.id);
-                    const movable = Boolean(!ludoIsAnimating && isMyTurn && ludoMatchState.awaitingMove && activeP.id === player.id && isLudoTokenMovable(token, ludoMatchState.lastDice));
-
-                    if (token.progress === -1) {
-                        const socketEl = boardEl.querySelector(`[data-socket="${player.color}_${token.id}"]`);
-                        if (socketEl) {
-                            const pawnEl = createLudoGlossyPawnSvg(player.color, movable);
-                            pawnEl.classList.add('yard-pawn');
-                            if (isHoppingNow) pawnEl.classList.add('stepping-hop');
-                            if (movable) {
-                                pawnEl.addEventListener('click', (e) => { e.stopPropagation(); handleLudoTokenTap(player.id, token.id); });
-                            }
-                            socketEl.appendChild(pawnEl);
-                        }
-                    } else if (token.progress < LUDO_GOAL_STEP) {
-                        const [tr, tc] = resolveLudoBoardCoords(player.color, token.progress);
-                        const key = `${tr},${tc}`;
-                        if (!tokensByCell.has(key)) tokensByCell.set(key, []);
-                        tokensByCell.get(key).push({ player, token, movable, isHoppingNow });
-                    } else {
-                        const [cr, cc] = LUDO_HOME_CROWN_COORDS[player.color];
-                        const finishedBadge = document.createElement('div');
-                        finishedBadge.style.gridRow = `${cr + 1}`;
-                        finishedBadge.style.gridColumn = `${cc + 1}`;
-                        finishedBadge.className = 'relative flex items-center justify-center z-10 pointer-events-none';
-                        const miniPawn = createLudoGlossyPawnSvg(player.color, false);
-                        miniPawn.style.transform = 'scale(0.68)';
-                        finishedBadge.appendChild(miniPawn);
-                        boardEl.appendChild(finishedBadge);
-                    }
-                });
-            });
-
-            tokensByCell.forEach((entries, key) => {
-                const [r, c] = key.split(',').map(Number);
-                const hostCell = cellGrid[r] && cellGrid[r][c];
-                if (!hostCell) return;
-                const stackOffsets = [{ x: -16, y: -12 }, { x: 16, y: -12 }, { x: -16, y: 10 }, { x: 16, y: 10 }];
-                entries.forEach((item, idx) => {
-                    const pawnEl = createLudoGlossyPawnSvg(item.player.color, item.movable);
-                    if (item.isHoppingNow) pawnEl.classList.add('stepping-hop');
-                    if (entries.length > 1) {
-                        const off = stackOffsets[idx % stackOffsets.length];
-                        pawnEl.style.transform = `translate(${off.x}%, ${off.y}%) scale(0.76)`;
-                    }
-                    if (item.movable) {
-                        pawnEl.addEventListener('click', (e) => { e.stopPropagation(); handleLudoTokenTap(item.player.id, item.token.id); });
-                    }
-                    hostCell.appendChild(pawnEl);
-                });
-            });
+        function buildYardCardHtml(color, yardTokens) {
+            let socketsHtml = '';
+            for (let i = 0; i < 4; i++) {
+                const tk = yardTokens[i];
+                const clickAttr = (tk && tk.canMove)
+                    ? `onclick="handleLudoTokenTap('${tk.playerId}', ${tk.tokenId})"`
+                    : '';
+                const pawnHtml = tk
+                    ? `<div class="w-full h-full flex items-center justify-center yard-pawn ${tk.canMove ? 'movable' : ''} ${tk.isStepping ? 'stepping-hop' : ''}" ${clickAttr}>${createPawnSvgHtml(color, tk.canMove, tk.isStepping)}</div>`
+                    : '';
+                socketsHtml += `<div class="yard-socket socket-${color}">${pawnHtml}</div>`;
+            }
+            return `<div class="yard-white-card">${socketsHtml}</div>`;
         }
 
         function renderLudoAll() {
+            if (enforceSelectionLobbyWhenNoRealPlayer()) return;
+
+            updateWalletDisplay();
+            const hasReal = hasActiveRealPlayer();
+            const players = ludoMatchState.players || [];
+            const activePlayer = hasReal ? players[ludoMatchState.turnIndex] : null;
+
+            const badge = document.getElementById('ludoConnectionBadge');
+            const dot = document.getElementById('ludoStatusDot');
+            const rosterBadge = document.getElementById('ludoRosterBadge');
+            const potDisplay = document.getElementById('ludoPotDisplay');
+            const turnBanner = document.getElementById('ludoTurnBannerText');
+
+            if (potDisplay) potDisplay.textContent = `${getLudoPrizePot()} ብር`;
+
+            if (!hasReal) {
+                if (badge) badge.textContent = '50 ብር • SELECTION MODE';
+                if (dot) dot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-amber-400';
+                if (rosterBadge) rosterBadge.textContent = 'WAITING';
+                if (turnBanner) {
+                    turnBanner.textContent = 'ተጫዋች በማይኖርበት ጊዜ ጨዋታ አይጀምርም — ቀለም/ካርድ ይምረጡ';
+                }
+            } else {
+                const realCount = getActiveRealPlayers().length;
+                if (badge) {
+                    badge.textContent = isSoloAgainstHardBot()
+                        ? `50 ብር • SOLO VS ${LUDO_SYSTEM_PLAYER_NAME}`
+                        : `50 ብር • ${realCount} REAL PLAYERS`;
+                }
+                if (dot) dot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-400';
+                if (rosterBadge) {
+                    rosterBadge.textContent = `${realCount} REAL${ludoPendingQueue.length > 0 ? ` + ${ludoPendingQueue.length} PEND` : ''}`;
+                }
+
+                if (turnBanner) {
+                    if (activePlayer && String(activePlayer.userId) === String(telegramUserId) && !activePlayer.autoPilot) {
+                        turnBanner.textContent = ludoMatchState.awaitingMove
+                            ? `🎯 ዳይስ (${ludoMatchState.lastDice}) ወጥቷል — የሚንቀሳቀስ ጠጠር ይምረጡ`
+                            : '🎲 የእርስዎ ተራ ነው — ዳይስ ያንከባልሉ';
+                    } else if (activePlayer) {
+                        const pLabel = activePlayer.isHardBot ? LUDO_SYSTEM_PLAYER_NAME : activePlayer.shortName;
+                        turnBanner.textContent = `⏳ የ ${pLabel} (${activePlayer.color.toUpperCase()}) ተራ ነው...`;
+                    }
+                }
+            }
+
             renderLudoHudPods();
             renderLudoBoardOnly();
         }
 
-        window.addEventListener('pagehide', () => handlePlayerExitOrLeave());
-        window.addEventListener('beforeunload', () => handlePlayerExitOrLeave());
+        socket.on('connect', () => {
+            fetchServerWalletBalance();
+            if (hasNumericUserId()) {
+                socket.emit('registerRealUser', {
+                    userId: telegramUserId,
+                    username: userUsername,
+                    fullName: userFullName,
+                    balance: walletBalance
+                });
+            }
+        });
+
+        socket.on('updateBalance', (data) => {
+            if (data && typeof data.balance === 'number') {
+                walletBalance = Number(data.balance.toFixed(2));
+                updateWalletDisplay();
+            }
+        });
+
+        socket.on('ludoBalanceUpdated', (data) => {
+            if (data && String(data.userId) === String(telegramUserId) && typeof data.balance === 'number') {
+                walletBalance = Number(data.balance.toFixed(2));
+                updateWalletDisplay();
+            }
+        });
+
+        socket.on('ludoSyncState', (synced) => {
+            applySyncedStatePayload(synced);
+        });
+
+        socket.on('ludoComingSoon', () => {
+            clearStepAnimationTimers();
+            openLudoModal('⏳', 'Coming soon', 'Coming soon');
+        });
+
+        window.addEventListener('beforeunload', () => {
+            handlePlayerExitOrLeave();
+        });
+
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) handlePlayerExitOrLeave();
-            else reclaimSelfFromAutoPilotAndResume();
-        });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            fetchServerWalletBalance().then(() => {
-                renderLudoLobbyMenu();
-                renderLudoAll();
-            });
-            renderLudoLobbyMenu();
-            renderLudoAll();
-
-            socket.on('disconnect', () => {
+            if (document.visibilityState === 'hidden') {
                 handlePlayerExitOrLeave();
-            });
-
-            socket.on('connect', () => {
-                if (hasNumericUserId()) {
-                    lastRegisteredWalletSig = '';
-                    socket.emit('registerRealUser', {
-                        userId: telegramUserId,
-                        username: userUsername,
-                        fullName: userFullName,
-                        balance: walletBalance
-                    });
+            } else if (document.visibilityState === 'visible') {
+                fetchServerWalletBalance();
+                if (hasActiveRealPlayer()) {
+                    reclaimSelfFromAutoPilotAndResume();
+                    renderLudoAll();
+                    scheduleHardBotTurnIfNeeded();
+                } else {
+                    enforceSelectionLobbyWhenNoRealPlayer();
                 }
-                reclaimSelfFromAutoPilotAndResume();
-            });
-
-            socket.on('ludoComingSoon', () => {
-                clearStepAnimationTimers();
-                openLudoModal('⏳', 'Coming soon', 'Coming soon');
-            });
-
-            socket.on('ludoSyncState', (synced) => {
-                applySyncedStatePayload(synced);
-            });
-
-            socket.on('updateBalance', (data) => {
-                if (data && data.balance !== undefined) {
-                    walletBalance = parseFloat(data.balance) || 0;
-                    updateWalletDisplay();
-                }
-            });
-
-            socket.on('ludoBalanceUpdated', (data) => {
-                if (data && String(data.userId) === String(telegramUserId) && data.balance !== undefined) {
-                    walletBalance = Number((parseFloat(data.balance) || 0).toFixed(2));
-                    updateWalletDisplay();
-                    renderLudoHudPods();
-                    renderLudoLobbyMenu();
-                }
-            });
+            }
         });
+
+        fetchServerWalletBalance();
+        updateWalletDisplay();
+        enforceSelectionLobbyWhenNoRealPlayer();
     </script>
 </body>
 </html>
