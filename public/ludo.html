@@ -403,14 +403,14 @@
 
     <div class="w-full max-w-[430px] h-screen sm:h-[850px] flex flex-col justify-between shadow-2xl sm:rounded-2xl border border-amber-400/50 overflow-hidden relative">
 
-        <!-- VIEW 1: CARD (COLOR) SELECTION & PENDING LOBBY MENU -->
-        <div id="view-ludo-lobby" class="hidden flex-1 flex flex-col p-3 space-y-2.5 overflow-y-auto custom-scroll">
+        <!-- VIEW 1: CARD (COLOR) SELECTION LOBBY (DEFAULT WHEN NO REAL PLAYER IS ACTIVE) -->
+        <div id="view-ludo-lobby" class="flex-1 flex flex-col p-3 space-y-2.5 overflow-y-auto custom-scroll">
             <header class="royal-topbar rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <button type="button" onclick="backToMainHub()" class="hub-blink-btn shrink-0">← Hub</button>
                     <div class="leading-tight truncate">
                         <div class="brand-title-bevel font-black text-xs sm:text-sm tracking-wide truncate">AZ LUDO • ካርድ (ቀለም) መምረጫ</div>
-                        <div id="ludoLobbyModeBadge" class="text-[9px] font-bold text-cyan-300">LIVE • ቀጥታ ጨዋታ</div>
+                        <div id="ludoLobbyModeBadge" class="text-[9px] font-bold text-amber-300">⏸️ የተጫዋች ምርጫ በመጠባበቅ ላይ</div>
                     </div>
                 </div>
                 <div class="wallet-chip rounded-lg px-2.5 py-1 text-right leading-tight shrink-0">
@@ -419,22 +419,12 @@
                 </div>
             </header>
 
-            <div id="ludoPreStartCountdownBanner" class="hidden bg-emerald-950/90 border-2 border-emerald-400 rounded-xl p-2.5 text-[10px] text-emerald-100 space-y-1 shadow-lg">
-                <div class="flex items-center justify-between font-black text-emerald-300">
-                    <span>⏱️ አዲስ ዙር ሊጀምር ነው — ተጨማሪ ቦታ ክፍት ነው!</span>
-                    <span id="ludoPreStartSecondsText" class="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-mono">20s</span>
-                </div>
-                <p id="ludoPreStartDetailText" class="leading-snug text-emerald-100/95">
-                    ተጫዋቾች ከ Pending ገብተዋል፤ አጫዋች ከመተካቱ በፊት ገብተው ይምረጡ!
-                </p>
-            </div>
-
-            <div id="ludoLobbyRunningBanner" class="bg-amber-950/85 border border-amber-400/80 rounded-xl p-2.5 text-[10px] text-amber-100 space-y-1">
-                <div class="font-black text-amber-300">
-                    🔴 ጨዋታው ቀጥታ እየተካሄደ ነው • እያንዳንዱን እንቅስቃሴ live ማየት ይችላሉ
+            <div id="ludoLobbyWaitingBanner" class="bg-amber-950/85 border border-amber-400/80 rounded-xl p-2.5 text-[10px] text-amber-100 space-y-1">
+                <div id="ludoLobbyBannerTitle" class="font-black text-amber-300">
+                    ⏸️ እውነተኛ ተጫዋች ስለሌለ ጨዋታው አልጀመረም • ቀለም/ካርድ ይምረጡ
                 </div>
                 <p id="ludoLobbyRunningLiveInfo" class="leading-snug text-amber-100/95">
-                    ተጫዋቾች ቢወጡ በ AUTO እየተጫወተ ጨዋታውን ይጨርሳል እና አዲስ ዙር ይጀምራል።
+                    ተጫዋች በማይኖርበት ጊዜ ሁልጊዜ በመምረጫው ገጽ ላይ ይቆያል። ተጫዋች ቀለም መርጦ ሲገባ ጨዋታው ይጀምራል።
                 </p>
             </div>
 
@@ -448,8 +438,8 @@
 
             <div class="bg-[#0b1b4a]/90 border border-cyan-400/40 rounded-xl p-2.5 space-y-1.5 text-[10px]">
                 <div class="flex justify-between items-center font-bold">
-                    <span class="text-slate-300">የአሁኑ ተጫዋቾች:</span>
-                    <span id="ludoLobbyRosterSummary" class="text-amber-300">2 ተጫዋቾች</span>
+                    <span class="text-slate-300">የአሁኑ ሁኔታ:</span>
+                    <span id="ludoLobbyRosterSummary" class="text-amber-300">ተጫዋች በመጠባበቅ ላይ</span>
                 </div>
                 <div class="flex justify-between items-center font-bold">
                     <span class="text-slate-300">Pending ተጠባባቂዎች:</span>
@@ -463,24 +453,24 @@
 
             <div id="ludoLobbyActionsRunning" class="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" onclick="reservePendingColorAndWatchLive()" class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs py-2.5 rounded-xl shadow cursor-pointer">
-                    ⏳ ካርድ ያዝና ጨዋታውን እይ (50 ብር)
+                    🎲 ካርድ ይምረጡና ይግቡ (50 ብር)
                 </button>
                 <button type="button" onclick="enterLiveBoardDirectly()" class="bg-white/15 hover:bg-white/25 text-white font-black text-xs py-2.5 rounded-xl border border-white/25 cursor-pointer">
-                    👁️ ጨዋታውን በቀጥታ እይ
+                    👁️ ቦርዱን ይመልከቱ
                 </button>
             </div>
         </div>
 
         <!-- VIEW 2: LIVE BOARD WITH PER-PLAYER DICES -->
-        <div id="view-ludo-live" class="flex-1 flex flex-col p-2 space-y-1.5 overflow-y-auto custom-scroll">
+        <div id="view-ludo-live" class="hidden flex-1 flex flex-col p-2 space-y-1.5 overflow-y-auto custom-scroll">
             <header class="royal-topbar rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <button type="button" onclick="openLudoLobbyMenu()" class="text-[10px] bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-lg font-bold text-amber-300 shrink-0 cursor-pointer">🎨 ቀለም/ሜኑ</button>
                     <div class="leading-none truncate">
                         <div class="brand-title-bevel font-black text-xs sm:text-sm tracking-wide truncate">AZ LUDO KING</div>
                         <div class="text-[9px] font-bold text-cyan-300 flex items-center gap-1 mt-0.5">
-                            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span id="ludoConnectionBadge">50 ብር • LIVE SYNC</span>
+                            <span id="ludoStatusDot" class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                            <span id="ludoConnectionBadge">50 ብር • SELECTION MODE</span>
                         </div>
                     </div>
                 </div>
@@ -506,11 +496,11 @@
                 <div class="flex items-center gap-1 font-extrabold text-amber-200">
                     <span>🎫 50 ብር</span>
                     <span class="text-slate-400">•</span>
-                    <span id="ludoRosterBadge" class="text-cyan-300">LIVE</span>
+                    <span id="ludoRosterBadge" class="text-cyan-300">WAITING</span>
                 </div>
 
                 <div class="pot-pill rounded-full px-2.5 py-0.5 font-black text-[11px] tracking-tight">
-                    🏆 ፖት: <span id="ludoPotDisplay">90 ብር</span>
+                    🏆 ፖት: <span id="ludoPotDisplay">0 ብር</span>
                 </div>
 
                 <button
@@ -520,14 +510,6 @@
                 >
                     ህግ • RULES
                 </button>
-            </section>
-
-            <section id="ludoStandbyNotice" class="hidden bg-amber-950/85 border border-amber-400/80 rounded-xl p-2 text-[10px] text-amber-100 space-y-0.5">
-                <div class="font-black text-amber-300 flex items-center justify-between">
-                    <span>📡 LIVE STREAM • ጨዋታው ቀጥታ እየተካሄደ ነው</span>
-                    <span id="ludoStandbyColorBadge" class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black">RED</span>
-                </div>
-                <div id="ludoStandbyAutoStatus" class="text-[9.5px] text-amber-200 font-bold"></div>
             </section>
 
             <!-- Top Seats: RED (Left) & GREEN (Right) -->
@@ -549,7 +531,7 @@
             </section>
 
             <div id="ludoTurnBannerText" class="text-[11px] font-extrabold text-amber-200 text-center min-h-[16px] py-0.5">
-                ቀጥታ ጨዋታ በመካሄድ ላይ...
+                ተጫዋች በማይኖርበት ጊዜ ጨዋታ አይጀምርም — ቀለም/ካርድ ይምረጡ
             </div>
 
             <section class="grid grid-cols-2 gap-1.5">
@@ -572,8 +554,8 @@
                 >
                     <span class="text-sm">⏳</span>
                     <div class="text-left leading-tight">
-                        <div class="text-[10px] font-black text-emerald-300">Pending ካርድ</div>
-                        <div class="text-[9px] font-bold text-white">QUEUE & WATCH LIVE</div>
+                        <div class="text-[10px] font-black text-emerald-300">ወደ መምረጫ ተመለስ</div>
+                        <div class="text-[9px] font-bold text-white">SELECTION MENU</div>
                     </div>
                 </button>
             </section>
@@ -747,7 +729,6 @@
         };
         const LUDO_HOME_CROWN_COORDS = { red: [7, 6], green: [6, 7], yellow: [7, 8], blue: [8, 7] };
 
-        const LUDO_SAFE_CELL_KEYS = new Set(['6,1', '2,6', '1,8', '6,12', '8,13', '12,8', '13,6', '8,2']);
         const LUDO_STAR_ONLY_KEYS = new Set(['2,6', '6,12', '12,8', '8,2']);
 
         const LUDO_COLOR_PALETTE = {
@@ -780,15 +761,54 @@
         let ludoStreamQueue = [];
         let isReplayingLiveStream = false;
 
+        function createFreshTokens() {
+            return [0, 1, 2, 3].map(id => ({ id, progress: -1 }));
+        }
+
+        function createRealPlayerSeat(color, label) {
+            return {
+                id: `real_${telegramUserId}_${color}`,
+                userId: String(telegramUserId),
+                name: userFullName || 'ተጫዋች',
+                shortName: formatCompactPlayerName(label || userFullName, 'እርስዎ'),
+                color,
+                isReal: true,
+                autoPilot: false,
+                lastDice: 5,
+                tokens: createFreshTokens()
+            };
+        }
+
         let ludoMatchState = {
             matchId: null,
-            status: 'playing',
+            status: 'waiting_selection',
             players: [],
             turnIndex: 0,
             lastDice: 5,
             awaitingMove: false,
             winner: null
         };
+
+        // እውነተኛ ተጫዋች ካለ ብቻ ጨዋታው መንቀሳቀስ ይችላል፤ ከሌለ ምረጫው ላይ ይቆያል
+        function hasActiveRealPlayer() {
+            return (ludoMatchState.players || []).some(p => p && p.isReal && !p.autoPilot);
+        }
+
+        function enforceSelectionLobbyWhenNoRealPlayer() {
+            if (!hasActiveRealPlayer()) {
+                clearStepAnimationTimers();
+                ludoStreamQueue = [];
+                isReplayingLiveStream = false;
+                ludoMatchState.status = 'waiting_selection';
+                const liveView = document.getElementById('view-ludo-live');
+                const lobbyView = document.getElementById('view-ludo-lobby');
+                if (liveView) liveView.classList.add('hidden');
+                if (lobbyView) lobbyView.classList.remove('hidden');
+                renderLudoLobbyMenu();
+                return true;
+            }
+            return false;
+        }
 
         function pauseBriefly(ms) {
             return new Promise((resolve) => setTimeout(resolve, ms));
@@ -824,7 +844,7 @@
         function getOccupiedColorsSet() {
             const set = new Set();
             (ludoMatchState.players || []).forEach(p => {
-                if (p && p.isReal) set.add(p.color);
+                if (p && p.isReal && !p.autoPilot) set.add(p.color);
             });
             ludoPendingQueue.forEach(q => {
                 if (String(q.userId) !== String(telegramUserId) && q.color) {
@@ -859,10 +879,21 @@
 
         function engageAutoPilotForSelf(reasonLabel = 'ተጫዋቹ ወጥቷል') {
             void reasonLabel;
-            const me = (ludoMatchState.players || []).find(p => p && p.isReal && String(p.userId) === String(telegramUserId));
-            if (!me) return;
-            me.autoPilot = true;
-            emitLudoLiveSync();
+            let changed = false;
+            (ludoMatchState.players || []).forEach(p => {
+                if (p && p.isReal && String(p.userId) === String(telegramUserId) && !p.autoPilot) {
+                    p.autoPilot = true;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                if (!hasActiveRealPlayer()) {
+                    ludoMatchState.players = [];
+                    ludoMatchState.status = 'waiting_selection';
+                }
+                emitLudoLiveSync();
+                enforceSelectionLobbyWhenNoRealPlayer();
+            }
         }
 
         function reclaimSelfFromAutoPilotAndResume() {
@@ -873,7 +904,10 @@
                     changed = true;
                 }
             });
-            if (changed) emitLudoLiveSync();
+            if (changed) {
+                ludoMatchState.status = 'playing';
+                emitLudoLiveSync();
+            }
         }
 
         async function charge50Birr(reason) {
@@ -932,11 +966,12 @@
             const selText = document.getElementById('ludoLobbySelectedText');
             if (selText) selText.textContent = LUDO_COLOR_PALETTE[ludoSelectedColor].labelAm;
 
-            const realCount = (ludoMatchState.players || []).filter(p => p && p.isReal).length;
-            const sysCount = (ludoMatchState.players || []).filter(p => p && !p.isReal).length;
+            const activeRealCount = (ludoMatchState.players || []).filter(p => p && p.isReal && !p.autoPilot).length;
             const rosterEl = document.getElementById('ludoLobbyRosterSummary');
             if (rosterEl) {
-                rosterEl.textContent = `${realCount} Real + ${sysCount} ${LUDO_SYSTEM_PLAYER_NAME}`;
+                rosterEl.textContent = activeRealCount > 0
+                    ? `${activeRealCount} ተጫዋች በጨዋታ ላይ`
+                    : 'ተጫዋች የለም — ምረጫ ላይ ይቆያል';
             }
 
             const pendEl = document.getElementById('ludoLobbyPendingCount');
@@ -981,33 +1016,43 @@
             });
         }
 
+        // ተጫዋች ቀለም መርጦ ሲከፍል ብቻ ጨዋታውን ይጀምራል
         async function reservePendingColorAndWatchLive() {
             if (getOccupiedColorsSet().has(ludoSelectedColor)) {
                 alert("⚠️ ይህ ቀለም/ካርድ ተይዟል፤ ሌላ ይምረጡ!");
                 return;
             }
-            if (!isUserInPendingQueue()) {
-                if (ludoPendingQueue.length >= LUDO_MAX_PENDING_SLOTS) {
-                    openLudoModal('⏳', 'ለጊዜው ቤቱ ሞልቷል', 'የሚቀጥለው ዙር 3ቱም Pending ቦታዎች ተይዘዋል (3/3)። እዚሁ ይጠብቁ!');
-                    return;
-                }
-                const paid = await charge50Birr(`AZ Ludo Pending ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`);
-                if (!paid) return;
-                const label = (userUsername && userUsername !== '@player') ? userUsername : userFullName;
-                ludoPendingQueue.push({
-                    userId: String(telegramUserId),
-                    username: userUsername,
-                    name: userFullName || 'ተጫዋች',
-                    shortName: formatCompactPlayerName(label, 'እርስዎ'),
-                    color: ludoSelectedColor,
-                    paid50: true
-                });
-                emitLudoLiveSync();
-            }
+            const paid = await charge50Birr(`AZ Ludo ካርድ (${ludoSelectedColor.toUpperCase()}) • 50 ብር`);
+            if (!paid) return;
+
+            const label = (userUsername && userUsername !== '@player') ? userUsername : userFullName;
+            const mePlayer = createRealPlayerSeat(ludoSelectedColor, label);
+
+            const otherPlayers = (ludoMatchState.players || []).filter(
+                p => p && p.isReal && !p.autoPilot && String(p.userId) !== String(telegramUserId) && p.color !== ludoSelectedColor
+            );
+
+            ludoMatchState = {
+                matchId: ludoMatchState.matchId || `ludo_${Date.now()}`,
+                status: 'playing',
+                players: [...otherPlayers, mePlayer],
+                turnIndex: 0,
+                lastDice: 5,
+                awaitingMove: false,
+                winner: null
+            };
+            const myIdx = ludoMatchState.players.findIndex(p => String(p.userId) === String(telegramUserId));
+            if (myIdx >= 0) ludoMatchState.turnIndex = myIdx;
+
+            emitLudoLiveSync();
             enterLiveBoardDirectly();
         }
 
         function enterLiveBoardDirectly() {
+            if (!hasActiveRealPlayer()) {
+                openLudoLobbyMenu();
+                return;
+            }
             document.getElementById('view-ludo-lobby').classList.add('hidden');
             document.getElementById('view-ludo-live').classList.remove('hidden');
             reclaimSelfFromAutoPilotAndResume();
@@ -1015,7 +1060,8 @@
         }
 
         function getLudoPrizePot() {
-            const len = (ludoMatchState.players || []).length || 2;
+            const len = (ludoMatchState.players || []).length;
+            if (!hasActiveRealPlayer() || len === 0) return 0;
             return Math.floor(len * LUDO_ENTRY_FEE * LUDO_WIN_POT_RATIO);
         }
 
@@ -1080,7 +1126,7 @@
         }
 
         function handleSeatDiceClick(seatColor) {
-            if (ludoMatchState.status !== 'playing' || ludoMatchState.awaitingMove || ludoIsAnimating) return;
+            if (!hasActiveRealPlayer() || ludoMatchState.status !== 'playing' || ludoMatchState.awaitingMove || ludoIsAnimating) return;
             const activeP = ludoMatchState.players[ludoMatchState.turnIndex];
             if (!activeP || activeP.color !== seatColor || String(activeP.userId) !== String(telegramUserId)) return;
 
@@ -1161,7 +1207,7 @@
         }
 
         function handleLudoTokenTap(playerId, tokenId) {
-            if (ludoMatchState.status !== 'playing' || !ludoMatchState.awaitingMove || ludoIsAnimating) return;
+            if (!hasActiveRealPlayer() || ludoMatchState.status !== 'playing' || !ludoMatchState.awaitingMove || ludoIsAnimating) return;
             const activeP = ludoMatchState.players[ludoMatchState.turnIndex];
             if (!activeP || String(activeP.userId) !== String(telegramUserId) || activeP.id !== playerId) return;
             const tok = activeP.tokens.find(t => t.id === tokenId);
@@ -1217,6 +1263,15 @@
         }
 
         async function animateIncomingLiveMove(nextSnapshot, onDone) {
+            const nextRealPlayers = (nextSnapshot.players || []).filter(p => p && p.isReal && !p.autoPilot);
+            if (nextRealPlayers.length === 0) {
+                ludoMatchState.players = [];
+                ludoMatchState.status = 'waiting_selection';
+                enforceSelectionLobbyWhenNoRealPlayer();
+                if (typeof onDone === 'function') onDone();
+                return;
+            }
+
             const prevPlayers = ludoMatchState.players || [];
             const nextPlayers = nextSnapshot.players || [];
 
@@ -1359,29 +1414,40 @@
                 ludoPendingQueue = synced.pendingQueue;
             }
 
-            if (Array.isArray(synced.players) && synced.players.length > 0) {
+            if (Array.isArray(synced.players)) {
                 const incomingVer = Number(synced.version) || 0;
                 if (incomingVer > 0 && incomingVer > ludoClientVersion) {
                     ludoClientVersion = incomingVer;
                 }
 
-                const mappedPlayers = synced.players.map((pl) => {
-                    const isMe = String(pl.userId) === String(telegramUserId);
-                    const rawSyncedLabel = pl.isReal
-                        ? ((pl.username && pl.username !== '@player') ? pl.username : (pl.shortName || pl.name || 'Real'))
-                        : LUDO_SYSTEM_PLAYER_NAME;
-                    return {
-                        ...pl,
-                        shortName: pl.isReal ? formatCompactPlayerName(rawSyncedLabel, 'Real') : LUDO_SYSTEM_PLAYER_NAME,
-                        lastDice: pl.lastDice || 5,
-                        autoPilot: Boolean(pl.autoPilot),
-                        isHuman: isMe
-                    };
-                });
+                // እውነተኛ ተጫዋች (isReal && !autoPilot) ያሉትን ብቻ ውሰድ
+                const mappedPlayers = synced.players
+                    .filter(pl => pl && pl.isReal && !pl.autoPilot)
+                    .map((pl) => {
+                        const isMe = String(pl.userId) === String(telegramUserId);
+                        const rawSyncedLabel = (pl.username && pl.username !== '@player')
+                            ? pl.username
+                            : (pl.shortName || pl.name || 'Real');
+                        return {
+                            ...pl,
+                            isReal: true,
+                            autoPilot: false,
+                            shortName: formatCompactPlayerName(rawSyncedLabel, 'Real'),
+                            lastDice: pl.lastDice || 5,
+                            isHuman: isMe
+                        };
+                    });
+
+                if (mappedPlayers.length === 0) {
+                    ludoMatchState.players = [];
+                    ludoMatchState.status = 'waiting_selection';
+                    enforceSelectionLobbyWhenNoRealPlayer();
+                    return;
+                }
 
                 const normalizedSnap = {
                     matchId: synced.matchId || ludoMatchState.matchId,
-                    status: synced.status || 'playing',
+                    status: 'playing',
                     players: mappedPlayers,
                     turnIndex: typeof synced.turnIndex === 'number'
                         ? (synced.turnIndex % Math.max(1, mappedPlayers.length))
@@ -1406,6 +1472,8 @@
 
                 ludoStreamQueue.push(normalizedSnap);
                 drainLiveStreamQueue();
+            } else {
+                enforceSelectionLobbyWhenNoRealPlayer();
             }
 
             if (!document.getElementById('view-ludo-lobby').classList.contains('hidden')) {
@@ -1436,18 +1504,6 @@
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
                     osc.connect(gain); gain.connect(ludoAudioCtx.destination);
                     osc.start(now); osc.stop(now + 0.25);
-                } else if (type === 'six' || type === 'win') {
-                    const notes = type === 'win' ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
-                    notes.forEach((freq, i) => {
-                        const o = ludoAudioCtx.createOscillator();
-                        const g = ludoAudioCtx.createGain();
-                        o.type = 'triangle';
-                        o.frequency.setValueAtTime(freq, now + i * 0.08);
-                        g.gain.setValueAtTime(0.09, now + i * 0.08);
-                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.2);
-                        o.connect(g); g.connect(ludoAudioCtx.destination);
-                        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.2);
-                    });
                 }
             } catch (_) {}
         }
@@ -1482,9 +1538,9 @@
             openLudoModal(
                 '👑',
                 'LUDO KING RULES • የሉዶ ኪንግ ህጎች',
-                `• መበላላት (Capture): ከ Star (★) እና ከመነሻ/መውጫ ቤት ውጭ አንድ ተጫዋች ሌላውን ሲደርስበት የተበላውን ቶከን ወደ ቤቱ ይመልሳል።
-• Real ተጫዋቾች ቢወጡ በ AUTO ይቀጥላል: ሁለት Real ተጫዋቾች እየተጫወቱ አንዱ ወይም ሁለቱም ቢወጡ ጨዋታው በ AUTO ቀጥሎ አሸናፊ ይለያል እና አዲስ ጨዋታ ይጀምራል።
-• Live ተመልካቾች: ሌሎች ተጠቃሚዎች እያንዳንዱን የዳይስ መሽከርከር እና የጠጠር ቤት-በ-ቤት እንቅስቃሴ በቀጥታ (Live) ያያሉ።`
+                `• ተጫዋች በሌለበት ጊዜ ጨዋታ አይጀምርም: እውነተኛ ተጫዋች በማይኖርበት ጊዜ ሁልጊዜ በመምረጫው ገጽ ላይ ይቆያል።
+• መበላላት (Capture): ከ Star (★) እና ከመነሻ/መውጫ ቤት ውጭ አንድ ተጫዋች ሌላውን ሲደርስበት የተበላውን ቶከን ወደ ቤቱ ይመልሳል።
+• የዳይስ ውጤት: ዳይሱ ሲሽከረከር መጨረሻ ላይ የወጣው ቁጥር በግልጽ ይታያል እና ከዚያ ቶከኑ ቤት-በ-ቤት ይራመዳል።`
             );
         }
 
@@ -1554,23 +1610,21 @@
             const potEl = document.getElementById('ludoPotDisplay');
             if (potEl) potEl.textContent = `${getLudoPrizePot()} ብር`;
 
-            const players = ludoMatchState.players || [];
-            const realCount = players.filter(p => p && p.isReal).length;
-            const sysCount = players.filter(p => p && !p.isReal).length;
+            const activeReal = hasActiveRealPlayer();
+            const players = activeReal ? (ludoMatchState.players || []) : [];
 
             const badge = document.getElementById('ludoRosterBadge');
             if (badge) {
-                badge.textContent = `${realCount} Real + ${sysCount} ${LUDO_SYSTEM_PLAYER_NAME}`;
+                badge.textContent = activeReal ? `${players.length} REAL` : 'WAITING';
             }
 
             const connBadge = document.getElementById('ludoConnectionBadge');
             if (connBadge) {
-                connBadge.textContent = `${players.length}P • 50 ብር • LIVE SYNC`;
+                connBadge.textContent = activeReal ? `${players.length}P • 50 ብር • LIVE` : '50 ብር • SELECTION MODE';
             }
 
-            const activePlayer = players[ludoMatchState.turnIndex] || players[0] || null;
-            const isMyTurn = Boolean(ludoMatchState.status === 'playing' && activePlayer && String(activePlayer.userId) === String(telegramUserId) && !activePlayer.autoPilot);
-
+            const activePlayer = activeReal ? (players[ludoMatchState.turnIndex] || players[0] || null) : null;
+            const isMyTurn = Boolean(activeReal && ludoMatchState.status === 'playing' && activePlayer && String(activePlayer.userId) === String(telegramUserId));
             const activePlayerColors = new Set(players.map(p => p.color));
 
             LUDO_SEAT_ORDER.forEach((seatColor) => {
@@ -1585,25 +1639,22 @@
                     podEl.innerHTML = `
                         <div class="w-full py-2 px-2 flex items-center justify-between text-[9.5px] font-bold text-slate-400/80">
                             <span>${seatColor.toUpperCase()} ቦታ</span>
-                            <span class="px-1.5 py-0.5 rounded bg-white/5 text-slate-400">EMPTY</span>
+                            <span class="px-1.5 py-0.5 rounded bg-white/5 text-slate-400">FREE</span>
                         </div>
                     `;
                     return;
                 }
 
-                const isTurn = ludoMatchState.status === 'playing' && ludoMatchState.turnIndex === idx;
+                const isTurn = activeReal && ludoMatchState.status === 'playing' && ludoMatchState.turnIndex === idx;
                 podEl.classList.toggle('active-turn', isTurn);
-                podEl.classList.toggle('countdown-urgent', Boolean(isTurn && p.autoPilot));
+                podEl.classList.remove('countdown-urgent');
 
                 const homeCount = (p.tokens || []).filter(t => t.progress === LUDO_GOAL_STEP).length;
                 const activeCount = (p.tokens || []).filter(t => t.progress >= 0 && t.progress < LUDO_GOAL_STEP).length;
                 const pal = LUDO_COLOR_PALETTE[p.color];
-                const displayName = p.isReal
-                    ? formatCompactPlayerName(p.shortName || p.name, 'Real')
-                    : LUDO_SYSTEM_PLAYER_NAME;
+                const displayName = formatCompactPlayerName(p.shortName || p.name, 'Real');
                 const initial = displayName.replace(/^@/, '').charAt(0).toUpperCase() || 'P';
 
-                const tagText = p.isReal ? (p.autoPilot ? 'AUTO' : 'REAL') : 'AUTO';
                 const isRollingNow = Boolean(ludoIsAnimating && !ludoActiveHoppingToken && ludoRollingPlayerId === p.id);
                 const isSettledNow = Boolean(ludoIsAnimating && !ludoActiveHoppingToken && !ludoRollingPlayerId && ludoSettledPlayerId === p.id);
                 const canHumanClick = Boolean(
@@ -1622,7 +1673,7 @@
                         </div>
                         <div class="min-w-0 flex-1 leading-tight">
                             <div class="seat-name-label" title="${p.name || displayName}">${displayName}</div>
-                            <div class="text-[7.5px] font-bold truncate ${isTurn ? 'text-amber-300' : 'text-slate-300'}">${tagText} • ${activeCount} out</div>
+                            <div class="text-[7.5px] font-bold truncate ${isTurn ? 'text-amber-300' : 'text-slate-300'}">REAL • ${activeCount} out</div>
                         </div>
                     </div>
                 `;
@@ -1633,8 +1684,8 @@
 
             const banner = document.getElementById('ludoTurnBannerText');
             if (!banner) return;
-            if (ludoMatchState.status === 'finished' && ludoMatchState.winner) {
-                banner.textContent = `🏆 አሸናፊ: ${ludoMatchState.winner.shortName} (${ludoMatchState.winner.prize} ብር) — አዲስ ዙር በቅርቡ ይጀምራል`;
+            if (!activeReal) {
+                banner.textContent = 'ተጫዋች በማይኖርበት ጊዜ ጨዋታ አይጀምርም — ቀለም/ካርድ ይምረጡ';
             } else if (ludoIsAnimating && ludoRollingPlayerId && !ludoActiveHoppingToken) {
                 const rp = players.find(pl => pl.id === ludoRollingPlayerId);
                 banner.textContent = `🎲 ${rp ? rp.shortName : ''} ዳይስ እያሽከረከረ ነው...`;
@@ -1729,9 +1780,11 @@
             crownHub.innerHTML = `<div class="home-tri-red"></div><div class="home-tri-green"></div><div class="home-tri-yellow"></div><div class="home-tri-blue"></div><div class="home-center-medallion">👑</div>`;
             boardEl.appendChild(crownHub);
 
+            if (!hasActiveRealPlayer()) return;
+
             const players = ludoMatchState.players || [];
             const activeP = players[ludoMatchState.turnIndex] || null;
-            const isMyTurn = Boolean(ludoMatchState.status === 'playing' && activeP && String(activeP.userId) === String(telegramUserId) && !activeP.autoPilot);
+            const isMyTurn = Boolean(ludoMatchState.status === 'playing' && activeP && String(activeP.userId) === String(telegramUserId));
             const tokensByCell = new Map();
 
             players.forEach((player) => {
